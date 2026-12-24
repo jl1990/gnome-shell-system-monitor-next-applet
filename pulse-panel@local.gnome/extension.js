@@ -85,6 +85,7 @@ function parseMonitorConfigs(strv) {
 
 function change_usage(extension) {
     let usage = extension._Schema.get_string('disk-usage-style');
+    extension.__sm.storage.visible = usage !== 'none';
     extension.__sm.pie.show(usage === 'pie');
     extension.__sm.bar.show(usage === 'bar');
 }
@@ -308,6 +309,8 @@ export default class SystemMonitorExtension extends Extension {
 
         this.__sm = {
             tray: new PanelMenu.Button(0.5),
+            storage: new PopupMenu.PopupSubMenuMenuItem(_('File systems')),
+            dashboard: new St.BoxLayout(),
             icon: new Icon(this),
             pie: new Pie(this),
             bar: new Bar(this),
@@ -358,21 +361,22 @@ export default class SystemMonitorExtension extends Extension {
 
         // Build Menu Info Box Table
         let menu_info = new PopupMenu.PopupBaseMenuItem({reactive: false});
-        let menu_info_box = new St.BoxLayout();
-        menu_info.actor.add_child(menu_info_box);
+        menu_info.actor.add_child(this.__sm.dashboard);
         this.__sm.tray.menu.addMenuItem(menu_info, 0);
 
         build_menu_info(this);
 
         tray.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
+        const storage = this.__sm.storage;
+        tray.menu.addMenuItem(storage);
         let pie_item = this.__sm.pie;
         pie_item.create_menu_item();
-        tray.menu.addMenuItem(pie_item.menu_item);
+        storage.menu.addMenuItem(pie_item.menu_item);
 
         let bar_item = this.__sm.bar;
         bar_item.create_menu_item();
-        tray.menu.addMenuItem(bar_item.menu_item);
+        storage.menu.addMenuItem(bar_item.menu_item);
 
         change_usage(this);
 
@@ -383,6 +387,7 @@ export default class SystemMonitorExtension extends Extension {
             (menu, isOpen) => {
                 if (isOpen) {
                     for (const widget of this.__sm.elts) {
+                        widget.updateDashboard?.();
                         if (widget.refreshOnOpen)
                             widget.update();
                     }
@@ -533,6 +538,7 @@ export default class SystemMonitorExtension extends Extension {
         for (let elt of this.__sm.widgetMap.values()) {
             elt.destroy();
         }
+        this.__sm.dashboard.destroy();
         this.__sm.pie.destroy();
         this.__sm.bar.destroy();
         this.__sm.icon.destroy();

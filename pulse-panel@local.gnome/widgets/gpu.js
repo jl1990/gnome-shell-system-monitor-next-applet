@@ -45,11 +45,6 @@ const Gpu = class SystemMonitor_Gpu extends ElementBase {
         source_remove_if_alive(this._asyncTimeoutId);
         this._asyncTimeoutId = null;
     }
-
-    destroy() {
-        this.stopSampling();
-        super.destroy();
-    }
 }
 
 export { Gpu };

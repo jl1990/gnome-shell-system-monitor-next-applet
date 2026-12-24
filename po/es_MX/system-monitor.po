@@ -122,7 +122,7 @@ msgstr "Usado"
 
 #: extension.js:1781 widgets/network.js:61
 msgid "Net"
-msgstr ""
+msgstr "Red"
 
 msgid "Up"
 msgstr "Arriba"
@@ -344,7 +344,7 @@ msgstr ""
 
 #: extension.js:2163 widgets/fan.js:23
 msgid "Fan"
-msgstr ""
+msgstr "Ventilador"
 
 msgid "fan"
 msgstr ""
@@ -451,7 +451,7 @@ msgstr ""
 
 #: prefs.js:619
 msgid "Monitors"
-msgstr ""
+msgstr "Monitores"
 
 #: prefs.js:629
 #, fuzzy
@@ -488,7 +488,7 @@ msgstr ""
 
 #: prefs.js:812
 msgid "About"
-msgstr ""
+msgstr "Acerca de"
 
 #: prefs.js:819
 msgid ""
@@ -647,3 +647,102 @@ msgstr ""
 
 #~ msgid "System Monitor Applet Configurator"
 #~ msgstr "Configurador del applet de monitor de systema"
+
+msgid "Overview"
+msgstr "Resumen"
+
+msgid "Panel layout"
+msgstr "Diseño de la barra"
+
+msgid "Presets change how visible monitors look. Select Custom to use the settings saved in Monitors."
+msgstr "Los perfiles cambian la apariencia de los monitores visibles. Elige Personalizado para usar los ajustes de cada monitor."
+
+msgid "Minimal"
+msgstr "Minimalista"
+
+msgid "Compact"
+msgstr "Compacto"
+
+msgid "Detailed"
+msgstr "Detallado"
+
+msgid "Custom"
+msgstr "Personalizado"
+
+msgid "Display profile"
+msgstr "Perfil visual"
+
+msgid "Adaptive refresh"
+msgstr "Actualización adaptativa"
+
+msgid "After one minute of inactivity, wait four times longer between readings, up to 30 seconds."
+msgstr "Tras un minuto de inactividad, el intervalo entre lecturas se multiplica por cuatro, hasta 30 segundos."
+
+msgid "Alerts"
+msgstr "Alertas"
+
+msgid "Desktop notifications"
+msgstr "Notificaciones de escritorio"
+
+msgid "Notify after two consecutive readings at or above the limit."
+msgstr "Avisar cuando dos lecturas seguidas alcancen o superen el límite."
+
+msgid "Memory usage (%)"
+msgstr "Uso de RAM (%)"
+
+msgid "Video memory usage (%)"
+msgstr "Uso de VRAM (%)"
+
+msgid "Sensor temperature (°C)"
+msgstr "Temperatura del sensor (°C)"
+
+msgid "GPU temperature (°C)"
+msgstr "Temperatura de la GPU (°C)"
+
+msgid "Resource monitoring for GNOME with an independent layout and preferences."
+msgstr "Monitor de recursos de GNOME con diseño y ajustes propios."
+
+msgid "Using Pulse Panel"
+msgstr "Cómo usar Pulse Panel"
+
+msgid "Display profiles"
+msgstr "Perfiles visuales"
+
+msgid "Choose a preset in Overview or select Custom to adjust each monitor separately."
+msgstr "Elige un perfil en Resumen o selecciona Personalizado para ajustar cada monitor por separado."
+
+msgid "GPU and video memory"
+msgstr "GPU y memoria de vídeo"
+
+msgid "Track processing and memory separately. Open the panel menu for temperature, power and fan speed when available."
+msgstr "Consulta la carga y la memoria por separado. El menú muestra la temperatura, la potencia y el ventilador cuando hay datos disponibles."
+
+msgid "Organize monitors"
+msgstr "Organizar monitores"
+
+msgid "Drag monitors to reorder them. Add another instance to track a different device."
+msgstr "Arrastra los monitores para reordenarlos. Añade otra instancia para seguir un dispositivo distinto."
+
+msgid "Upstream project"
+msgstr "Proyecto original"
+
+msgid "Pulse Panel Preferences"
+msgstr "Preferencias de Pulse Panel"
+
+msgid "Graphics"
+msgstr "Gráficos"
+
+msgid "Storage and network"
+msgstr "Almacenamiento y red"
+
+msgid "Sensors and other"
+msgstr "Sensores y otros"
+
+msgid "File systems"
+msgstr "Sistemas de archivos"
+
+msgid "Temperature"
+msgstr "Temperatura"
+
+msgid "Power"
+msgstr "Potencia"

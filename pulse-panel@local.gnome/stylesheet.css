@@ -211,3 +211,24 @@
     width: 20px;
     padding: 1px 2px 1px 7px;
 }
+
+.pulse-dashboard { padding: 0 0 8px; }
+.pulse-section {
+    font-size: 0.78em;
+    font-weight: bold;
+    color: -st-accent-color;
+    padding: 9px 0 3px;
+}
+.pulse-resource { min-width: 6.2em; max-width: 13em; }
+.pulse-reading { text-align: right; font-weight: bold; min-width: 5.2em; }
+.pulse-detail { font-size: 0.91em; text-align: right; opacity: 0.8; min-width: 7em; }
+.pulse-history {
+    width: 7em;
+    height: 1.4em;
+    background-color: rgba(125, 135, 150, 0.13);
+    border-radius: 4px;
+}
+.pulse-telemetry { spacing: 6px; padding: 4px 0 2px; }
+.pulse-cell { spacing: 8px; background-color: rgba(125, 135, 150, 0.13); border-radius: 9px; padding: 8px 10px; }
+.pulse-caption { font-size: 0.86em; opacity: 0.8; }
+.pulse-sensor { font-weight: bold; text-align: right; }

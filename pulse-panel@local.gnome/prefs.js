@@ -79,7 +79,7 @@ function createOverview(settings) {
     page.add(alerts);
     const enabled = new Adw.SwitchRow({
         title: _('Desktop notifications'),
-        subtitle: _('Notify me when a monitored value reaches its limit.'),
+        subtitle: _('Notify after two consecutive readings at or above the limit.'),
     });
     settings.bind('alerts-enabled', enabled, 'active', Gio.SettingsBindFlags.DEFAULT);
     alerts.add(enabled);
@@ -87,7 +87,7 @@ function createOverview(settings) {
     const limits = [
         ['ram-threshold', _('Memory usage (%)'), 100],
         ['vram-threshold', _('Video memory usage (%)'), 100],
-        ['cpu-temp-threshold', _('CPU temperature (°C)'), 110],
+        ['cpu-temp-threshold', _('Sensor temperature (°C)'), 110],
         ['gpu-temp-threshold', _('GPU temperature (°C)'), 110],
     ];
     for (const [key, title, upper] of limits) {

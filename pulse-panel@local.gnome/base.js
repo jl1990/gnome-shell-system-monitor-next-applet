@@ -30,6 +30,8 @@ import St from "gi://St";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import * as PopupMenu from "resource:///org/gnome/shell/ui/popupMenu.js";
 
+import { recordHistory } from './widgets/dashboard.js';
+import { buildDashboard } from './widgets/dashboardView.js';
 import { AlertState, alertValues, sampleInterval } from './widgets/policy.js';
 import { sm_log } from './utils.js';
 import { parse_bytearray, source_is_alive, source_remove_if_alive } from './common.js';
@@ -61,60 +63,11 @@ export function change_style() {
     this.chart.actor.visible = style === 'graph' || style === 'both';
 }
 
-export function build_menu_info(extension) {
-    let elts = extension.__sm.elts;
-    let tray_menu = extension.__sm.tray.menu;
-
-    let firstItem = tray_menu._getMenuItems()[0];
-    let lastChild = firstItem?.actor.get_last_child();
-    if (lastChild) {
-        lastChild.destroy_all_children();
-        for (let elt in elts) {
-            elts[elt].menu_items = elts[elt].create_menu_items();
-        }
-    } else {
-        return;
-    }
-
-    let menu_info_box_table = new St.Widget({
-        style: 'padding: 10px 0px;',
-        layout_manager: new Clutter.GridLayout({orientation: Clutter.Orientation.VERTICAL, row_spacing: 6, column_spacing: 10})
-    });
-    let menu_info_box_table_layout = menu_info_box_table.layout_manager;
-
-    // Populate Table
-    let row_index = 0;
-    for (let elt in elts) {
-        if (!elts[elt].menu_visible) {
-            continue;
-        }
-
-        // Add item name to table
-        menu_info_box_table_layout.attach(
-            new St.Label({
-                text: elts[elt].item_name,
-                style_class: extension._Style.get('pulse-title'),
-                x_align: Clutter.ActorAlign.START,
-                y_align: Clutter.ActorAlign.CENTER
-            }), 0, row_index, 1, 1);
-
-        // Add item data to table
-        let col_index = 1;
-        for (let item in elts[elt].menu_items) {
-            menu_info_box_table_layout.attach(
-                elts[elt].menu_items[item], col_index, row_index, 1, 1);
-
-            col_index++;
-        }
-
-        row_index++;
-    }
-    tray_menu._getMenuItems()[0].actor.get_last_child().add_child(menu_info_box_table);
-}
+export { buildDashboard as build_menu_info };
 
 export function change_menu() {
     this.menu_visible = this.config['show-menu'];
-    build_menu_info(this.extension);
+    buildDashboard(this.extension);
 }
 
 function cogl_color_from_string(colorString) {
@@ -662,7 +615,7 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
         this.color_name = meta ? meta.metrics.filter(m => m.color).map(m => m.key) : [];
         this.device_id = config.device;
         this.text_items = [];
-        this.menu_items = [];
+        this.history = [];
         this.menu_visible = true;
         this.timeout = null;
         this._updateErrorLogged = false;
@@ -754,7 +707,6 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
 
         this.update_extra_visibility();
 
-        this.menu_items = this.create_menu_items();
 
         this.restart_cooldown_timer();
 
@@ -806,6 +758,8 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
     }
 
     _activateTimers() {
+        // At logout Shell may destroy the stage without disabling extensions.
+        this.actor.connect('destroy', () => this._stopSources());
         this.restart_update_timer(this.effectiveInterval);
         this._initialUpdateId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             this._initialUpdateId = null;
@@ -848,7 +802,7 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
 
         if (oldConfig['show-menu'] !== newConfig['show-menu']) {
             this.menu_visible = newConfig['show-menu'];
-            build_menu_info(this.extension);
+            buildDashboard(this.extension);
         }
 
         if (oldConfig['graph-average'] !== newConfig['graph-average'] || oldConfig.style !== newConfig.style) {
@@ -922,44 +876,6 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
                 y_align: Clutter.ActorAlign.CENTER}),
         ];
     }
-    create_menu_items() {
-        const Style = this.extension._Style;
-        const meta = this.constructor.metadata;
-        const menuLayout = meta?.menuLayout ?? 'simple';
-        const unit = meta?.menuUnit ?? meta?.panelUnit ?? '%';
-
-        if (menuLayout === 'detail') {
-            const detailUnit = meta?.detailUnit ?? '';
-            return [
-                new St.Label({text: '', style_class: Style.get('pulse-value')}),
-                new St.Label({text: tr(unit), style_class: Style.get('pulse-label')}),
-                new St.Label({text: '', style_class: Style.get('pulse-label')}),
-                new St.Label({text: '', style_class: Style.get('pulse-value')}),
-                new St.Label({text: tr(detailUnit), style_class: Style.get('pulse-label')}),
-            ];
-        }
-
-        if (menuLayout === 'dual') {
-            const labels = meta?.menuDualLabels ?? meta?.dualLabels ?? ['1', '2'];
-            return [
-                new St.Label({text: '', style_class: Style.get('pulse-value')}),
-                new St.Label({text: tr(unit), style_class: Style.get('pulse-label')}),
-                new St.Label({text: ' ' + tr(labels[0]), style_class: Style.get('pulse-label')}),
-                new St.Label({text: '', style_class: Style.get('pulse-value')}),
-                new St.Label({text: tr(unit), style_class: Style.get('pulse-label')}),
-                new St.Label({text: ' ' + tr(labels[1]), style_class: Style.get('pulse-label')}),
-            ];
-        }
-
-        return [
-            new St.Label({
-                text: '',
-                style_class: Style.get('pulse-value')}),
-            new St.Label({
-                text: tr(unit),
-                style_class: Style.get('pulse-label')}),
-        ];
-    }
     /**
      * Initializes or restarts the graph scale cooldown timer. The graph
      * scale won't downscale during the cooldown period.
@@ -1015,6 +931,8 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
      * id before re-arming.
      */
     revive_timers() {
+        if (this._cancellable.is_cancelled())
+            return false;
         let revived = false;
         // Clear a latched async collect before the update below, so that
         // update() is free to start a fresh one rather than seeing the stale
@@ -1197,10 +1115,17 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
         }
 
         this._applyPanel(data, display, meta?.panelLayout ?? 'simple');
-        this._applyMenu(data, data.menuDisplay ?? display, meta?.menuLayout ?? 'simple');
-
+        this._recordSample(data, display);
         if (this.format)
             this.format(data);
+    }
+    _recordSample(data, display) {
+        if (this.menu_visible) {
+            this.lastSample = data.display === undefined ? {...data, display} : data;
+            recordHistory(this.history, this.config.type, data.metrics, display);
+            if (this.extension.__sm.tray.menu.isOpen)
+                this.updateDashboard?.();
+        }
     }
     _applyPanel(data, display, layout) { // eslint-disable-line complexity
         if (layout === 'dual') {
@@ -1226,40 +1151,16 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
                 this.text_items[1].text = data.unit;
         }
     }
-    _applyMenu(data, display, layout) { // eslint-disable-line complexity
-        if (layout === 'dual') {
-            let display2 = data.menuDisplay2 ?? data.display2;
-            let menuUnit = data.menuUnit ?? data.unit;
-            let menuUnit2 = data.menuUnit2 ?? data.unit2;
-            if (display !== undefined && this.menu_items[0])
-                this.menu_items[0].text = display;
-            if (display2 !== undefined && this.menu_items[3])
-                this.menu_items[3].text = display2;
-            if (menuUnit !== undefined && this.menu_items[1])
-                this.menu_items[1].text = menuUnit;
-            if (menuUnit2 !== undefined && this.menu_items[4])
-                this.menu_items[4].text = menuUnit2;
-        } else if (layout === 'detail') {
-            if (display !== undefined && this.menu_items[0])
-                this.menu_items[0].text = display;
-            if (data.detail !== undefined && this.menu_items[3])
-                this.menu_items[3].text = data.detail;
-            if (data.detailUnit !== undefined && this.menu_items[4])
-                this.menu_items[4].text = data.detailUnit;
-        } else {
-            if (display !== undefined && this.menu_items[0])
-                this.menu_items[0].text = display;
-            if (data.unit !== undefined && this.menu_items[1])
-                this.menu_items[1].text = data.unit;
-        }
-    }
     resize(width) {
         if (this.extension._Style.get('') === '-compact') {
             width = Math.round(width / 1.5);
         }
         this.chart.resize(width);
     }
-    destroy() {
+    _stopSources() {
+        if (this._cancellable.is_cancelled())
+            return;
+        this.stopSampling?.();
         // Sources first, so none of their callbacks can run from here on.
         source_remove_if_alive(this._initialUpdateId);
         this._initialUpdateId = null;
@@ -1273,6 +1174,9 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
         // does not go through the cancellable into a stale-generation no-op.
         this._cancellable.cancel();
         this._asyncGen++;
+    }
+    destroy() {
+        this._stopSources();
         this.extension._Schema.disconnectObject(this);
         if (this.chart)
             this.chart.destroy();
