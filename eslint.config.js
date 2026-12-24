@@ -7,7 +7,7 @@ export default [
     js.configs.recommended,
     {
         ignores: [
-            'system-monitor-next@paradoxxx.zero.gmail.com/extension.js',
+            'pulse-panel@local.gnome/extension.js',
         ],
         languageOptions: {
             globals: {

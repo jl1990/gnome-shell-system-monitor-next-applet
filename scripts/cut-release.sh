@@ -15,7 +15,7 @@
 #
 set -euo pipefail
 
-UUID="system-monitor-next@paradoxxx.zero.gmail.com"
+UUID="pulse-panel@local.gnome"
 ZIPFILE="dist/${UUID}.zip"
 RELEASE_BRANCH="master"
 

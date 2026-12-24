@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {gpuReading} from '../system-monitor-next@paradoxxx.zero.gmail.com/widgets/gpuReading.js';
+import {gpuReading} from '../pulse-panel@local.gnome/widgets/gpuReading.js';
 
 test('load and VRAM are independent, even when load exceeds memory', () => {
     const data = gpuReading('32768, 2048, 92\n', 'es');

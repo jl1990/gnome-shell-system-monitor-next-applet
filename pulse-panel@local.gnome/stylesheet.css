@@ -1,0 +1,213 @@
+.pulse-title {
+    font-size: 1em;
+    padding: 0px 25px 0px 0px;
+}
+
+.pulse-label {
+    opacity: 0.75;
+    font-size: 0.75em;
+    padding-top: 5px;
+    font-family: monospace;
+}
+
+.pulse-label-left {
+    opacity: 0.75;
+    font-size: 0.75em;
+    padding: 5px 5px 0 0;
+}
+
+.pulse-value {
+    text-align: right;
+    min-width: 40px;
+    padding: 2px 5px 0 0;
+    font-family: monospace;
+}
+
+.pulse-status-label {
+    opacity: 0.86;
+    font-size: 0.72em;
+    padding: 0 3px 0 7px;
+    font-weight: bold;
+}
+.pulse-status-label.rotated,
+.pulse-status-label-compact.rotated {
+    padding: 0;
+    font-size: 0.56em;
+}
+
+.pulse-unit-label,
+.pulse-net-unit-label {
+    opacity: 0.65;
+    font-size: 0.5em;
+    padding: 0 5px 0 2px;
+}
+
+.pulse-disk-unit-label {
+    opacity: 0.65;
+    font-size: 0.625em;
+    padding: 0 5px 0 2px;
+}
+
+.pulse-net-unit-label {
+    min-width: 25px;
+}
+
+.pulse-perc-label {
+    opacity: 0.65;
+    font-size: 0.625em;
+    padding: 0 5px 0 2px;
+}
+
+.pulse-temp-label {
+    opacity: 0.65;
+    font-size: 0.6875em;
+    padding: 0 5px 0 2px;
+}
+
+.pulse-status-value {
+    min-width: 25px;
+    text-align: right;
+}
+
+.pulse-net-value {
+    min-width: 40px;
+    text-align: center;
+}
+
+.pulse-disk-value {
+    min-width: 25px;
+    text-align: right;
+}
+
+.pulse-big-status-value {
+    min-width: 42px;
+    text-align: right;
+}
+
+.pulse-chart {
+    padding: 0 2px;
+    margin: 4px 2px;
+}
+
+.pulse-tooltip-box {
+    font-size: 0.85em;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.9);
+    background-color: rgba(10, 10, 10, 0.7);
+    border-radius: 5px;
+    padding: 3px;
+    border: 1px solid #a5a5a5;
+}
+
+.pulse-tooltip-item {
+    padding: 0px;
+    spacing: 10px;
+}
+.pulse-status-icon {
+    padding: 0px 2px;
+    icon-size: 1.14em;
+}
+
+.pulse-popup-menu-item-compact {
+}
+
+/* style definition when 'compact-display' option is activated */
+
+.pulse-title-compact {
+    font-size: 0.88em;
+}
+
+.pulse-label-compact {
+    opacity: 0.75;
+    font-size: 0.80em;
+    font-family: monospace;
+} /* Bat, Net... units in menu items */
+
+.pulse-value-compact {
+    font-size: 0.86em;
+    text-align: right;
+    font-family: monospace;
+} /* Values in menu items */
+
+.pulse-status-label-compact {
+    opacity: 0.86;
+    font-size: 0.72em;
+    padding: 0 3px 0 7px;
+    font-weight: bold;
+} /* names and Disk R and W signs in text items */
+
+.pulse-unit-label-compact,
+.pulse-net-unit-label-compact {
+    opacity: 0.82;
+    padding: 0 3px 0px 1px;
+    text-align: right;
+    font-size: 0.65em;
+} /* Bat, Net... units in text items */
+
+.pulse-disk-unit-label-compact {
+    opacity: 0.65;
+    padding: 0 3px 0px 0px;
+    text-align: right;
+    font-size: 0.4375em;
+} /* Disk units in text items */
+
+.pulse-perc-label-compact {
+    opacity: 0.82;
+    padding: 0 3px 0 0px;
+    font-size: 0.65em;
+} /* Cpu, Mem ... % sign in text items */
+
+.pulse-temp-label-compact {
+    opacity: 0.65;
+    font-size: 0.625em;
+    padding: 0 1px 0 1px;
+} /* Thermal °C sign in text items */
+
+.pulse-status-value-compact {
+    padding:0 0px 0 1px;
+    font-size: 0.82em;
+    text-align: right;
+    min-width: 1.9em;
+} /* Cpu, Mem... value in text items */
+
+.pulse-net-value-compact {
+    padding:0 0px 0 1px;
+    font-size: 0.82em;
+    text-align: right;
+    min-width: 2.6em;
+} /* Net value in text items */
+
+.pulse-disk-value-compact {
+    padding: 0 1px 0 1px;
+    font-size: 0.82em;
+    text-align: right;
+    min-width: 1.9em;
+} /* Disk value in text items */
+
+.pulse-big-status-value-compact {
+    padding: 0 0px 0px 1px;
+    font-size: 0.6875em;
+    min-width: 38px;
+    text-align: right;
+} /* freq in text_items */
+
+.pulse-chart-compact {
+    padding: 0 2px;
+    margin: 4px 2px;
+}
+
+.pulse-tooltip-item-compact {
+    padding: 0px;
+    spacing: 10px;
+}
+
+.pulse-status-icon-compact {
+    padding: 1px 0 0 2px;
+    icon-size: 1.00em;
+} /* BAT icon in text_items */
+
+.pulse-popup-menu-item-compact {
+    font-size: 0.6875em;
+    width: 20px;
+    padding: 1px 2px 1px 7px;
+}

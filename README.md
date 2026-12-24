@@ -1,26 +1,12 @@
-# GNOME Shell System Monitor NEXT Extension
+# Pulse Panel
 
-![Extension uploader](https://github.com/mgalgs/gnome-shell-system-monitor-next-applet/workflows/Extension%20uploader/badge.svg)
+An independent GNOME Shell extension based on [System Monitor Next](https://github.com/mgalgs/gnome-shell-system-monitor-next-applet). The fork uses its own extension ID, settings, translations, style classes and CPU history.
 
-A GNOME Shell extension that displays system resource usage in the top panel.
+## Installation
 
-![Standard View](screenshots/standard.png)
+From a checkout of the `gpu-panel` branch, run `make install`, sign out and back in, then run `gnome-extensions enable pulse-panel@local.gnome`. The original remains installed independently. Use `make zip-file` for a distributable archive.
 
-## Table of Contents
-
-- [Prerequisites](#prerequisites)
-- [Installation](#installation)
-  - [Browser Installation](#browser-installation)
-  - [Package Manager Installation](#package-manager-installation)
-  - [Manual Installation](#manual-installation)
-- [Usage](#usage)
-- [Screenshots](#screenshots)
-- [Development](#development)
-- [Translation](#translation)
-- [Deployment](#deployment)
-- [Authors](#authors)
-- [License](#license)
-- [Fork Information](#fork-information)
+For development, install Node 24, GJS, gettext, zip, GLib tools and uv. Run `npm ci`, `npm test` and `make check`.
 
 ## Prerequisites
 
@@ -73,55 +59,6 @@ For NVIDIA graphics card memory monitoring, install `nvidia-smi`.
 
 For thermal and fan monitoring, install `lm-sensors` (`lm_sensors` on some distros) for the widest sensor coverage. The Add Monitor dialog picks one source per sensor type: if `lm-sensors` reports any sensor of that type, its list is offered on its own; only when `lm-sensors` reports none for that type does the dialog fall back to reading sysfs directly. So a sensor that `lm-sensors` does not recognize is not offered even if sysfs exposes it, as long as `lm-sensors` reports at least one other sensor of that type. Monitors you already have keep working either way.
 
-## Installation
-
-There are three ways to install this extension: via the browser, via a package manager, or manually.
-
-### Browser Installation
-
-1. If you haven't done so already, install the [gnome-browser-connector](https://gnome.pages.gitlab.gnome.org/gnome-browser-integration/pages/installation-guide.html) package using your distro's package manager, as well as the GNOME Shell integration browser extension for [Firefox](https://addons.mozilla.org/en-US/firefox/addon/gnome-shell-integration/) or [Chrome](https://chrome.google.com/webstore/detail/gnome-shell-integration/gphhapmejobijbbhgpjhcjognlahblep). If you've already installed other GNOME Shell extensions from extensions.gnome.org, you can skip this step.
-2. Visit [the system-monitor-next page on extensions.gnome.org](https://extensions.gnome.org/extension/3010/system-monitor-next/).
-3. Click the toggle button next to the extension's name to install.
-
-If the installation was successful, the toggle button should now show "ON". If it failed (or if you see an error message like "Meta is null" in the GNOME Extensions app), please ensure that you have installed all of the [prerequisites](#prerequisites), that you have restarted GNOME Shell, and that your GNOME Shell version is supported.
-
-### Package Manager Installation
-
-This extension is available in the repositories of several distributions for any users who prefer to leave extension updates to their package manager:
-
-- **Fedora**: `dnf install gnome-shell-extension-system-monitor-applet`
-- **Arch (AUR)**: `yay gnome-shell-extension-system-monitor-next-git`
-
-After installation, the extension will be available for enabling in GNOME Extensions app.
-
-*(Note for maintainers: if your distro is not listed here please feel free to open an issue or drop a PR!)*
-
-### Manual Installation
-
-1. Clone the repository:
-   ```
-   git clone https://github.com/mgalgs/gnome-shell-system-monitor-next-applet.git
-   ```
-2. Install:
-   ```
-   cd gnome-shell-system-monitor-next-applet
-   make install
-   ```
-3. Reload GNOME Shell:
-   - X11: Press `Alt+F2`, type `r`, press Enter
-   - Wayland: Log out and log back in
-4. Enable the extension:
-   ```
-   gnome-extensions enable system-monitor-next@paradoxxx.zero.gmail.com
-   ```
-
-Now you can hack away on the extension in your clone of the repo and test
-your changes by running:
-
-    make uninstall install
-
-and reloading GNOME Shell.
-
 ## Usage
 
 After installation, the system monitor will appear in your top panel. You can configure its appearance and behavior through the GNOME Extensions app or by clicking on the panel and selecting "Preferences".
@@ -166,7 +103,7 @@ Wayland currently doesn't have a way to reload GNOME Shell, so you'll need to lo
 2. Start a new terminal *inside* the nested session. Don't panic if the terminal appears outside the nested window - the dbus session address will be configured to point at the nested session.
 3. In this new terminal, enable the extension:
    ```
-   gnome-extensions enable system-monitor-next@paradoxxx.zero.gmail.com
+   gnome-extensions enable pulse-panel@local.gnome
    ```
 
 You might also need to enable the extension using the GNOME Extensions app inside your nested session.

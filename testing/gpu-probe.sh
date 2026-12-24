@@ -18,6 +18,6 @@ PATH="$dir:$PATH" gjs -m testing/gpu-probe.js "$dir"
 test "$(wc -l < "$LOG")" -eq 2
 grep -q -- '-i 2 --query-gpu=memory.total,memory.used,utilization.gpu' "$LOG"
 # A shell still running the original extension expects one field per line.
-legacy=$(PATH="$dir:$PATH" sh system-monitor-next@*/gpu_usage.sh 2)
+legacy=$(PATH="$dir:$PATH" sh pulse-panel@*/gpu_usage.sh 2)
 test "$legacy" = "$(printf '32768\n2048\n92')"
 test "$(wc -l < "$LOG")" -eq 3

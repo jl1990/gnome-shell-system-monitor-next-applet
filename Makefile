@@ -1,6 +1,6 @@
 # -*- coding: utf-8; mode: makefile-gmake -*-
 
-UUID = system-monitor-next@paradoxxx.zero.gmail.com
+UUID = pulse-panel@local.gnome
 INSTALLNAME = $(UUID)
 PREFIX ?= $(HOME)/.local
 
@@ -17,15 +17,15 @@ BASE_MODULES = \
   $(UUID)/stylesheet.css \
   $(UUID)/gpu_usage.sh
 
-GSCHEMA_XML = $(UUID)/schemas/org.gnome.shell.extensions.system-monitor-next-applet.gschema.xml
+GSCHEMA_XML = $(UUID)/schemas/org.gnome.shell.extensions.pulse-panel.gschema.xml
 GSCHEMA_COMPILED = $(UUID)/schemas/gschemas.compiled
 
-VERSION ?= 0
+VERSION ?= 1
 ZIPFILE = $(UUID).zip
 
 # Files that must be present in the release zip (sanity check)
 RELEASE_REQUIRED = metadata.json extension.js prefs.js base.js stylesheet.css \
-    schemas/org.gnome.shell.extensions.system-monitor-next-applet.gschema.xml \
+    schemas/org.gnome.shell.extensions.pulse-panel.gschema.xml \
     widgets/cpu.js ui/prefsGeneralSettings.ui
 
 INSTALLBASE = $(PREFIX)/share/gnome-shell/extensions
@@ -190,7 +190,7 @@ build.clean:
 
 translate:
 	$(Q)cd po;\
-           ./compile.sh ../system-monitor-next@paradoxxx.zero.gmail.com/locale \
+           ./compile.sh ../pulse-panel@local.gnome/locale \
 	   | tr '\n' ' ' \
 	   | sed -e 's/^/  [$@   ] /;'; echo
 	$(call msg,$@,OK)

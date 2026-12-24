@@ -1,0 +1,18 @@
+{
+    "shell-version": [
+        "45",
+        "46",
+        "47",
+        "48",
+        "49",
+        "50",
+        "51"
+    ],
+    "uuid": "pulse-panel@local.gnome",
+    "name": "Pulse Panel",
+    "url": "https://github.com/mgalgs/gnome-shell-system-monitor-next-applet",
+    "description": "CPU, memory, disk, network and GPU monitoring for the GNOME panel.",
+    "settings-schema": "org.gnome.shell.extensions.pulse-panel",
+    "gettext-domain": "pulse-panel",
+    "version": -1
+}

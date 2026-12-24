@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {diskCounters, diskRates} from '../system-monitor-next@paradoxxx.zero.gmail.com/widgets/diskStats.js';
+import {diskCounters, diskRates} from '../pulse-panel@local.gnome/widgets/diskStats.js';
 
 const row = (name, read, write) => `  8  0 ${name}  1 0 ${read} 0 2 0 ${write} 0 0 0 0\n`;
 const stats = row('sda', 2048, 1024) + row('sda1', 2048, 1024) +

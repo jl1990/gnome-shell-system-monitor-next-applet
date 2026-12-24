@@ -1,24 +1,15 @@
 {
-  "name": "gnome-shell-system-monitor-next-applet",
+  "name": "pulse-panel",
   "version": "1.0.0",
-  "description": "![Extension uploader](https://github.com/mgalgs/gnome-shell-system-monitor-next-applet/workflows/Extension%20uploader/badge.svg)",
-  "main": "eslint.config.js",
+  "description": "GNOME Shell resource monitoring with independent GPU and VRAM history",
   "type": "module",
   "scripts": {
     "test": "node --test testing/*.mjs && sh testing/gpu-probe.sh && sh testing/sensors.sh",
-    "lint": "eslint system-monitor-next@paradoxxx.zero.gmail.com"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/mgalgs/gnome-shell-system-monitor-next-applet.git"
+    "lint": "eslint pulse-panel@local.gnome"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/mgalgs/gnome-shell-system-monitor-next-applet/issues"
-  },
-  "homepage": "https://github.com/mgalgs/gnome-shell-system-monitor-next-applet#readme",
+  "license": "GPL-3.0-or-later",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0"

@@ -36,7 +36,7 @@ gettext) must be on `PATH`.
 4. Upload the zip. `make cut-release` prints the path and the link:
 
    ```
-   Upload dist/system-monitor-next@paradoxxx.zero.gmail.com.zip at:
+   Upload dist/pulse-panel@local.gnome.zip at:
      https://extensions.gnome.org/upload/
    ```
 
