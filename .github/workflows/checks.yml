@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -64,7 +66,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             ca-certificates git python3 make gettext libglib2.0-bin \
-            dbus gnome-shell gjs libgl1-mesa-dri fonts-dejavu-core imagemagick \
+            dbus gnome-shell gjs libgl1-mesa-dri libegl-mesa0 libglx-mesa0 mesa-utils fonts-dejavu-core imagemagick \
             gir1.2-gnomedesktop-4.0 gir1.2-gtop-2.0 gir1.2-nm-1.0 \
             gir1.2-upowerglib-1.0 gir1.2-soup-3.0
       - name: Check out code
@@ -78,4 +80,4 @@ jobs:
           mkdir -p /run/dbus
           dbus-daemon --system --fork
           useradd --create-home pulse-test
-          runuser -u pulse-test -- python3 -B testing/regression.py --seconds 60
+          runuser -u pulse-test -- env PULSE_TEST_DEBUG=1 python3 -B testing/regression.py --seconds 60

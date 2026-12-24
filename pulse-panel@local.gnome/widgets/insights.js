@@ -1,7 +1,7 @@
 // Inputs are already collected samples. No polling, disk access or wall-clock
 // dependencies here. Keep process names, PID histories and peaks in memory only.
 const MINUTE = 60000;
-const MODES = ['work', 'gaming', 'ai', 'idle'];
+const MODES = ['manual', 'work', 'gaming', 'ai', 'idle'];
 const GAME = /steam_app_|gamescope|proton|lutris|wine.*preloader|minecraft|heroicgames/i;
 const MODEL = /ollama|llama|vllm|lm[ -]?studio|comfyui|text-generation|koboldcpp|stable-diffusion/i;
 

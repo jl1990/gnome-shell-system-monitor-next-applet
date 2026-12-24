@@ -6,7 +6,7 @@ Compare fresh 1920x1080 headless shells with the same compact preset plus
 GPU 0, first disabled and then enabled. CPU is Shell's own user + system
 time as a percentage of one core. RSS is its mean resident set, including
 shared pages. Direct main-thread child PIDs are sampled every 100 ms, so
-short-lived helpers may be missed. NVIDIA readers are measured separately
+short-lived helpers may be missed. NVIDIA readers and Pulse Panel samplers are measured separately
 between consecutive observations of each PID. Other helper CPU/RSS and
 D-Bus services are excluded. These deltas include noise, not exact per-extension attribution.
 Repeat on a quiet machine and compare medians before drawing conclusions.
@@ -40,31 +40,45 @@ def parse_stat(line):
     return int(fields[11]) + int(fields[12]), int(fields[21])
 
 
+def is_sampler(proc, line, parent):
+    if not line.startswith(f'{proc.name} (python3) ') or line.rsplit(')', 1)[1].split()[1] != str(parent):
+        return False
+    argv = (proc / 'cmdline').read_bytes().rstrip(b'\0').split(b'\0')
+    return len(argv) == 5 and argv[:4] == [b'/usr/bin/python3', b'-I', b'-B', b'-u'] and (
+        argv[4].endswith(f'/{UUID}/widgets/collectors/sampler.py'.encode()))
+
+
 def sample(pid):
     proc = Path('/proc') / str(pid)
     ticks, pages = parse_stat((proc / 'stat').read_text())
     children = (proc / 'task' / str(pid) / 'children').read_text().split()
-    readers = {}
+    readers, samplers = {}, {}
     for child in children:
         try:
-            line = (Path('/proc') / child / 'stat').read_text()
+            directory = Path('/proc') / child
+            line = (directory / 'stat').read_text()
             if line.startswith(f'{child} (nvidia-smi) '):
                 readers[child] = parse_stat(line)
+            elif is_sampler(directory, line, pid):
+                samplers[child] = parse_stat(line)
         except (FileNotFoundError, ProcessLookupError):
             continue
-    return time.monotonic(), ticks, pages, set(children), readers
+    return time.monotonic(), ticks, pages, set(children), readers, samplers
 
 
 def summarize(points, hz, page_size):
     seconds = points[-1][0] - points[0][0]
     ticks = points[-1][1] - points[0][1]
     rss = statistics.mean(p[2] for p in points) * page_size / 2**20
-    reader_ticks = sum(max(0, current[4][pid][0] - previous[4][pid][0])
-                       for previous, current in zip(points, points[1:])
-                       for pid in previous[4].keys() & current[4].keys())
-    reader_pages = statistics.mean(sum(entry[1] for entry in p[4].values()) for p in points)
-    return dict(nvidia_cpu_pct=round(100 * reader_ticks / (hz * seconds), 3),
-                nvidia_rss_mib=round(reader_pages * page_size / 2**20, 2),
+    helpers = {}
+    for index, name in enumerate(('nvidia', 'sampler'), start=4):
+        cpu = sum(max(0, current[index][pid][0] - previous[index][pid][0])
+                  for previous, current in zip(points, points[1:])
+                  for pid in previous[index].keys() & current[index].keys())
+        pages = statistics.mean(sum(entry[1] for entry in p[index].values()) for p in points)
+        helpers[name + '_cpu_pct'] = round(100 * cpu / (hz * seconds), 3)
+        helpers[name + '_rss_mib'] = round(pages * page_size / 2**20, 2)
+    return dict(**helpers,
                 shell_cpu_pct=round(100 * ticks / (hz * seconds), 3),
                 shell_rss_mib=round(rss, 2),
                 children_peak=max(len(p[3]) for p in points),
@@ -73,7 +87,7 @@ def summarize(points, hz, page_size):
 
 @contextmanager
 def process(args, env, stdout=subprocess.DEVNULL):
-    with subprocess.Popen(args, env=env, stdout=stdout, stderr=subprocess.DEVNULL, text=True,
+    with subprocess.Popen(args, env=env, stdout=stdout, stderr=None if os.getenv('PULSE_TEST_DEBUG') else subprocess.DEVNULL, text=True,
                           start_new_session=True) as proc:
         try:
             yield proc

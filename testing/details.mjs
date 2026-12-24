@@ -52,3 +52,7 @@ test('energy identifies partial coverage and translates the detected mode', () =
     assert.ok(rows.some(row => row.value === 'GPU'));
     assert.ok(rows.some(row => row.value === 'lang-AI'));
 });
+
+test('energy reports the configured manual profile', () => {
+    assert.equal(detailRows('energy', {}, {mode:'manual'}).at(-1).value, 'Manual');
+});

@@ -38,6 +38,7 @@ test('automatic and explicit modes distinguish GPU compute, games, inactivity an
     assert.equal(sample(insights, 15, model, {idle:true}).mode, 'ai');
     assert.equal(sample(insights, 20, model, {mode:'gaming'}).mode, 'gaming');
     assert.equal(sample(insights, 25, {}, {mode:'unknown'}).mode, 'work');
+    assert.equal(sample(insights, 30, {}, {mode:'manual'}).mode, 'manual');
 });
 
 test('idle load and VRAM need sustained observations, fire once, and reset on gaps', () => {

@@ -25,6 +25,19 @@ class RegressionTests(unittest.TestCase):
         self.assertEqual(metrics, {'cpu_points': 1, 'rss_mib': 20, 'growth_mib': 4})
         qa.enforce(metrics, dict(cpu_points=1, rss_mib=30, growth_mib=5))
 
+    def test_limits_count_both_helpers(self):
+        off = dict(shell_cpu_pct=5, shell_rss_mib=350)
+        on = dict(shell_cpu_pct=6, shell_rss_mib=370, growth_mib=4,
+                  sampler_cpu_pct=3, sampler_rss_mib=30, nvidia_cpu_pct=1, nvidia_rss_mib=10)
+        metrics = qa.deltas(off, on)
+        self.assertEqual(metrics, {'cpu_points': 5, 'rss_mib': 60, 'growth_mib': 4})
+        with self.assertRaisesRegex(RuntimeError, 'cpu_points.*rss_mib'):
+            qa.enforce(metrics, dict(cpu_points=4, rss_mib=59))
+
+    def test_growth_counts_sampler(self):
+        points = [(i, 0, 256, {7}, {}, {7: (1, 256 * i)}) for i in range(5)]
+        self.assertEqual(qa.growth(points, 4096), 4)
+
     def test_report_multiple_budget_violations(self):
         with self.assertRaisesRegex(RuntimeError, 'cpu_points.*growth_mib'):
             qa.enforce(dict(cpu_points=10, growth_mib=42),

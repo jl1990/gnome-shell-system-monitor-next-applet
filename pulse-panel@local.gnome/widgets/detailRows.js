@@ -102,7 +102,7 @@ function energy(snapshot, insights, currency, _) {
     const rows = [heading(_('Power')), row('CPU', number(snapshot.cpuPower, ' W'))];
     for (const [id, gpu] of Object.entries(snapshot.gpus ?? {}))
         rows.push(row('GPU ' + id, number(gpu?.power, ' W')));
-    const modes = {idle: _('Idle'), work: _('Work'), gaming: _('Gaming'), ai: _('AI')};
+    const modes = {manual: _('Manual'), idle: _('Idle'), work: _('Work'), gaming: _('Gaming'), ai: _('AI')};
     rows.push(row(_('Measured devices'), insights.coverage ?? missing),
         row(_('Measured total'), number(insights.watts, ' W')),
         heading(_('Estimate · measured devices only')),

@@ -81,7 +81,7 @@ export class Monitoring {
                 this.alert(event.message);
         }
         if (!ext.locked) {
-            ext.setActivity(mode === 'manual' ? mode : result.mode);
+            ext.setActivity(result.mode);
             ext._details?.update(snapshot, result, this.log);
         }
         if (now - this.lastSave >= 60000)

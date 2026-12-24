@@ -5,7 +5,7 @@ sh testing/visual-smoke.sh --output _build-checks
 
 Uses benchmark.py's private D-Bus, virtual display and compact fixture.
 Only the visual run modifies a temporary copy of the extension. CPU and
-RSS budgets apply to GNOME Shell alone, in percentage points of one core
+RSS budgets include GNOME Shell, its Python sampler and nvidia-smi, in percentage points of one core
 and MiB. Growth compares median RSS in the first and final fifths of the
 enabled run. A budget violation is a regression signal, not proof of a leak.
 Use a quiet dedicated host for comparisons. Requires ImageMagick.
@@ -27,14 +27,17 @@ import benchmark as bench
 
 def growth(points, page_size):
     window = max(1, len(points) // 5)
-    pages = [p[2] for p in points]
+    pages = [p[2] + sum(row[1] for group in p[4:] for row in group.values()) for p in points]
     return round((statistics.median(pages[-window:]) -
                   statistics.median(pages[:window])) * page_size / 2**20, 2)
 
 
 def deltas(off, on):
-    return {'cpu_points': round(on['shell_cpu_pct'] - off['shell_cpu_pct'], 3),
-            'rss_mib': round(on['shell_rss_mib'] - off['shell_rss_mib'], 2),
+    def total(run, metric):
+        return run['shell_' + metric] + sum(run.get(name + metric, 0) for name in ('nvidia_', 'sampler_'))
+
+    return {'cpu_points': round(total(on, 'cpu_pct') - total(off, 'cpu_pct'), 3),
+            'rss_mib': round(total(on, 'rss_mib') - total(off, 'rss_mib'), 2),
             'growth_mib': on['growth_mib']}
 
 
