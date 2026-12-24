@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {requestFor, alertLog} from '../pulse-panel@local.gnome/widgets/runtime.js';
+import {requestFor, alertLog, gpuIndices} from '../pulse-panel@local.gnome/widgets/runtime.js';
 import {nvmlReading} from '../pulse-panel@local.gnome/widgets/gpuReading.js';
 
 test('lock and hidden dashboard do not collect private process data', () => {
@@ -19,4 +19,11 @@ test('only valid recent alerts are restored', () => {
 });
 test('NVML renders independent load and VRAM', () => {
     assert.deepEqual(nvmlReading({total:8192,used:2048,load:61}, 'en').metrics,{used:61,memory:25});
+});
+
+test('GPU selection is independent of actor lifetime during shell shutdown', () => {
+    const gpu = {config: {type:'gpu', display:true}, device_id:'0',
+        get actor() { throw new Error('Already disposed'); }};
+    assert.deepEqual(gpuIndices([gpu, {config:{type:'gpu', display:false}, device_id:'1'},
+        {config:{type:'gpu'}, menu_visible:true, device_id:'2'}]), ['0', '2']);
 });

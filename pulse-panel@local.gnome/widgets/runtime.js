@@ -19,3 +19,8 @@ export function alertLog(entries) {
         return [];
     });
 }
+
+export function gpuIndices(widgets) {
+    return widgets.filter(w => w.config.type === 'gpu' && (w.config.display || w.menu_visible))
+        .map(w => w.device_id || '0');
+}

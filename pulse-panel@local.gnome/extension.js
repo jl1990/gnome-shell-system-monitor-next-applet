@@ -483,6 +483,12 @@ export default class SystemMonitorExtension extends Extension {
 
         this._watchActivity();
         this.layout = new PanelLayout(this);
+        // Shell can tear down the stage before disabling extensions.
+        tray.connectObject('destroy', () => {
+            this.scheduler.pause(true);
+            this.monitoring.stop();
+            this._stopTimerWatchdog();
+        }, this);
         Main.sessionMode.connectObject('updated', () => this._syncLock(), this);
         this._syncLock();
         this.scheduler.schedule(this.monitoring, 5000);
@@ -583,6 +589,7 @@ export default class SystemMonitorExtension extends Extension {
         // Keep unlock-dialog active only to support opt-in threshold alerts
         // while locked. The panel stays hidden and notifications are suppressed.
         Main.sessionMode.disconnectObject(this);
+        this.__sm.tray.disconnectObject(this);
         this.__sm.storage.menu.disconnectObject(this);
         this.__sm.tray.menu.disconnectObject(this);
         this.layout.destroy();

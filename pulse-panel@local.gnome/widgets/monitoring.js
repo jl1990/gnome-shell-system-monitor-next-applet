@@ -3,7 +3,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {Insights} from './insights.js';
 import {Sampler} from './sampler.js';
-import {requestFor, alertLog} from './runtime.js';
+import {requestFor, alertLog, gpuIndices} from './runtime.js';
 
 export class Monitoring {
     constructor(extension) {
@@ -31,8 +31,7 @@ export class Monitoring {
         const mode = this.settings.get_string('activity-mode');
         const open = ext.__sm.tray.menu.isOpen;
         const request = requestFor({
-            indices: ext.__sm.elts.filter(w => w.config.type === 'gpu' && (w.actor.visible || w.menu_visible))
-                .map(w => w.device_id || '0'),
+            indices: gpuIndices(ext.__sm.elts),
             smart: this.settings.get_boolean('smart-insights'),
             auto: mode === 'auto', docker: this.settings.get_boolean('docker-enabled'),
             locked: ext.locked, allowLocked: ext.allowLocked, open,
