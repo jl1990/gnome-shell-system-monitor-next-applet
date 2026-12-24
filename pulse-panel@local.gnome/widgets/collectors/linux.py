@@ -1,9 +1,11 @@
 """Read local Linux counters with no elevated privileges or third-party modules."""
 from collections import Counter
 import json
+import math
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import threading
 import time
@@ -39,6 +41,32 @@ def smart_health(device):
         return ('PASS' if passed else 'FAIL') if isinstance(passed, bool) else None
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
         return None
+
+
+def service_metrics(path):
+    """Read one bounded snapshot from the optional, root-owned service."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            info = os.fstat(fd)
+            if info.st_uid or not stat.S_ISREG(info.st_mode) or info.st_mode & 0o027:
+                return None, {}
+            payload = os.read(fd, 16385)
+        finally:
+            os.close(fd)
+        if len(payload) > 16384:
+            return None, {}
+        data = json.loads(payload)
+        timestamp = data['time']
+        if type(timestamp) not in (int, float) or not 0 <= time.time() - timestamp <= 20:
+            return None, {}
+        watts = data.get('cpuPower')
+        if type(watts) not in (int, float) or not math.isfinite(watts) or watts < 0:
+            watts = None
+        smart = data.get('smart')
+        return watts, smart if isinstance(smart, dict) else {}
+    except (OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError):
+        return None, {}
 
 
 class Linux:
@@ -226,12 +254,20 @@ class Linux:
             self._discover(now)
         data = dict(cpuPower=self._cpu_power(now), throttling=self._events(),
                     cores=[], temperatures=[], disks=[], networks=[])
+        if details or data['cpuPower'] is None:
+            watts, health = service_metrics(self.root / 'run/pulse-panel/metrics.json')
+            if data['cpuPower'] is None:
+                data['cpuPower'] = watts
         if details:
             dt = now - self._last if self._last is not None else 0
             self._last = now
             data['cores'] = self._loads()
             data['networks'] = self._network(dt)
             data['disks'] = self._disks(now, dt)
+            for disk in data['disks']:
+                status = health.get(disk['name'])
+                if disk['smart'] is None and status in ('PASS', 'FAIL'):
+                    disk['smart'] = status
             for name, path in self._sensors:
                 value = number(path, 1000)
                 if value is not None and -100 <= value <= 250:

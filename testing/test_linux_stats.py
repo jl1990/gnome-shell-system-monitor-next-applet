@@ -1,4 +1,6 @@
 """Deterministic fake procfs/sysfs tests for the Linux reader."""
+import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -22,6 +24,50 @@ class LinuxTests(unittest.TestCase):
         target = self.root / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(str(text) + '\n')
+
+    def metrics(self, **changes):
+        path = 'run/pulse-panel/metrics.json'
+        data = dict(time=99, cpuPower=51.2, smart={'sda': 'FAIL'})
+        self.put(path, json.dumps({**data, **changes}))
+        (self.root / path).chmod(0o640)
+        return self.root / path
+
+    @staticmethod
+    def owned_by_root(fd):
+        attrs = list(os.stat(fd))
+        attrs[4] = 0
+        return os.stat_result(attrs)
+
+    @patch('collectors.linux.time.time', return_value=100)
+    def test_service_fills_power_and_health_gaps(self, _):
+        self.metrics()
+        self.put('proc/diskstats', '8 0 sda 1 0 0 0 1 0 0 0 0 10 0')
+        with patch('collectors.linux.os.fstat', self.owned_by_root):
+            self.assertEqual(self.reader.sample(False)['cpuPower'], 51.2)
+            self.assertEqual(self.reader.sample(True)['disks'][0]['smart'], 'FAIL')
+            self.metrics(smart={'sda': 'not supported'})
+            self.assertIsNone(self.reader.sample(True)['disks'][0]['smart'])
+            with patch.object(self.reader, '_cpu_power', return_value=0):
+                self.assertEqual(self.reader.sample(False)['cpuPower'], 0)
+
+    @patch('collectors.linux.time.time', return_value=100)
+    def test_service_rejects_bad_source(self, _):
+        path = self.metrics()
+        with patch('collectors.linux.os.fstat') as info:
+            info.return_value.st_uid = 1001
+            self.assertIsNone(self.reader.sample(False)['cpuPower'])
+        with patch('collectors.linux.os.fstat', self.owned_by_root):
+            for mode in (0o660, 0o644):
+                path.chmod(mode)
+                self.assertIsNone(self.reader.sample(False)['cpuPower'])
+            for changes in (dict(time=79), dict(time=101), dict(time=True),
+                            dict(cpuPower=-2), dict(cpuPower=float('inf')),
+                            dict(cpuPower=True), dict(extra='x' * 65536)):
+                self.metrics(**changes)
+                self.assertIsNone(self.reader.sample(False)['cpuPower'])
+            self.metrics()
+            path.symlink_to(path.rename(path.with_suffix('.target')))
+            self.assertIsNone(self.reader.sample(False)['cpuPower'])
 
     def test_partial_and_lightweight(self):
         self.put('proc/stat', 'cpu3 10 0 0 90 0 0 0 0')
