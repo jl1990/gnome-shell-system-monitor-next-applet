@@ -5,6 +5,7 @@ import { ElementBase } from '../base.js';
 
 const Swap = class SystemMonitor_Swap extends ElementBase {
     static metadata = {
+        refreshOnOpen: true,
         name: 'Swap',
         metrics: [{ key: 'used', color: true }],
         menuLayout: 'detail',

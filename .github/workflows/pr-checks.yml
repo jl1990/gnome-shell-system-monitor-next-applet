@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Arch Linux build test
       uses: ./actions/build-test-arch/
   rpm-build-tests:
@@ -21,7 +21,7 @@ jobs:
         fedora-version: ['fc44', 'fc43', 'fc42', 'fc41']
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: RPM build test
       run: |
         SOURCES="$PWD"

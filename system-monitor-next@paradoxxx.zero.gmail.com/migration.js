@@ -23,7 +23,6 @@ function migrateSettings(extension) {
 
     if (currentVersion < 2) {
         migrateFrom1(extension, settings);
-        currentVersion = 2;
     }
 
     settings.set_int(SCHEMA_VERSION_KEY, CURRENT_SCHEMA_VERSION);

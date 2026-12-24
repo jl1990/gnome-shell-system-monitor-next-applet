@@ -5,7 +5,7 @@
   "main": "eslint.config.js",
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test testing/*.mjs && sh testing/gpu-probe.sh && sh testing/sensors.sh",
     "lint": "eslint system-monitor-next@paradoxxx.zero.gmail.com"
   },
   "repository": {
@@ -20,7 +20,7 @@
   },
   "homepage": "https://github.com/mgalgs/gnome-shell-system-monitor-next-applet#readme",
   "devDependencies": {
-    "@eslint/js": "^9.39.2",
-    "eslint": "^9.39.2"
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0"
   }
 }

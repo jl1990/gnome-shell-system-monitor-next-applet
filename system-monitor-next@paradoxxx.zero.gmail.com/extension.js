@@ -328,6 +328,10 @@ export default class SystemMonitorExtension extends Extension {
             'open-state-changed',
             (menu, isOpen) => {
                 if (isOpen) {
+                    for (const widget of this.__sm.elts) {
+                        if (widget.refreshOnOpen)
+                            widget.update();
+                    }
                     this.__sm.pie.actor.queue_repaint();
                     this._startMenuRepaintTimer();
                 } else {

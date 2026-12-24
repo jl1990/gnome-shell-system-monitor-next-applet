@@ -5,8 +5,9 @@
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 
+const decoder = new TextDecoder('utf-8');
+
 function parse_bytearray(maybeBA) {
-    const decoder = new TextDecoder('utf-8');
     return decoder.decode(maybeBA);
 }
 
@@ -189,43 +190,8 @@ function _check_sensors_sysfs_async(sensor_type, callback) {
     }
 }
 
-const SENSORS_ENUM_CACHE_US = 60 * 1e6;
-let _sensors_json_cache;
-let _sensors_json_cache_time = 0;
-
-function _run_sensors_json_async(callback) {
-    const now = GLib.get_monotonic_time();
-    if (_sensors_json_cache !== undefined && now - _sensors_json_cache_time < SENSORS_ENUM_CACHE_US) {
-        callback(_sensors_json_cache);
-        return;
-    }
-    try {
-        let proc = new Gio.Subprocess({
-            argv: ['sensors', '-jA'],
-            flags: Gio.SubprocessFlags.STDOUT_PIPE,
-        });
-        proc.init(null);
-        proc.communicate_utf8_async(null, null, (p, result) => {
-            let data = null;
-            try {
-                let [, output] = p.communicate_utf8_finish(result);
-                data = JSON.parse(output);
-            } catch {
-                data = null;
-            }
-            _sensors_json_cache = data;
-            _sensors_json_cache_time = GLib.get_monotonic_time();
-            callback(data);
-        });
-    } catch {
-        _sensors_json_cache = null;
-        _sensors_json_cache_time = GLib.get_monotonic_time();
-        callback(null);
-    }
-}
-
 function _check_sensors_lm_async(sensor_type, callback) {
-    _run_sensors_json_async(data => {
+    _read_chip_async(null, data => {
         if (!data) {
             callback(null);
             return;
@@ -290,6 +256,8 @@ function list_sensors_async(sensor_type, callback) {
 // Several widgets polling sensors on the same chip would each fork their own
 // `sensors` subprocess every refresh tick. Coalesce concurrent reads and
 // briefly cache the result so one spawn serves all widgets on that chip.
+// null identifies the full sensor inventory, shared by fan and temperature.
+const INVENTORY_CACHE_MS = 60000;
 const CHIP_READ_CACHE_MS = 1000;
 const _chip_reads = new Map();
 
@@ -300,7 +268,8 @@ function _read_chip_async(chip, callback) {
             entry.pending.push(callback);
             return;
         }
-        if (GLib.get_monotonic_time() / 1000 - entry.time < CHIP_READ_CACHE_MS) {
+        const ttl = chip === null ? INVENTORY_CACHE_MS : CHIP_READ_CACHE_MS;
+        if (GLib.get_monotonic_time() / 1000 - entry.time < ttl) {
             callback(entry.data);
             return;
         }
@@ -317,17 +286,19 @@ function _read_chip_async(chip, callback) {
     };
     try {
         let proc = new Gio.Subprocess({
-            argv: ['sensors', '-jA', chip],
+            argv: chip === null ? ['sensors', '-jA'] : ['sensors', '-jA', chip],
             flags: Gio.SubprocessFlags.STDOUT_PIPE,
         });
         proc.init(null);
         proc.communicate_utf8_async(null, null, (p, result) => {
+            let data;
             try {
-                let [, output] = p.communicate_utf8_finish(result);
-                finish(JSON.parse(output)[chip] ?? null);
+                const [, output] = p.communicate_utf8_finish(result);
+                data = JSON.parse(output);
             } catch {
-                finish(null);
+                data = null;
             }
+            finish(chip === null ? data : data?.[chip] ?? null);
         });
     } catch {
         finish(null);
@@ -355,10 +326,6 @@ function read_sensor_async(sensorInfo, callback, cancellable = null) {
         });
     } else if (sensorInfo.sysfsPath) {
         let file = Gio.file_new_for_path(sensorInfo.sysfsPath);
-        if (!file.query_exists(null)) {
-            callback(null);
-            return;
-        }
         file.load_contents_async(cancellable, (source, result) => {
             let contents;
             try {

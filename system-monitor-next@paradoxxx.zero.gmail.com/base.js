@@ -56,6 +56,11 @@ function tr(text) {
     return text ? _(text) : '';
 }
 
+function panelLabel(meta, fallback) {
+    const label = meta?.label || meta?.name?.toLowerCase()?.slice(0, 4) || fallback;
+    return tr(label).toLocaleUpperCase();
+}
+
 export function l_limit(t) {
     return (t > 0) ? t : 1000;
 }
@@ -86,8 +91,8 @@ export function build_menu_info(extension) {
     }
 
     let menu_info_box_table = new St.Widget({
-        style: 'padding: 10px 0px 10px 0px; spacing-rows: 10px; spacing-columns: 15px;',
-        layout_manager: new Clutter.GridLayout({orientation: Clutter.Orientation.VERTICAL})
+        style: 'padding: 10px 0px;',
+        layout_manager: new Clutter.GridLayout({orientation: Clutter.Orientation.VERTICAL, row_spacing: 6, column_spacing: 10})
     });
     let menu_info_box_table_layout = menu_info_box_table.layout_manager;
 
@@ -252,6 +257,7 @@ export const Chart = class SystemMonitor_Chart {
         this.extension = extension;
         this.actor = new St.DrawingArea({style_class: extension._Style.get('sm-chart'), reactive: false});
         this.parentC = parent;
+        this.separateGraphs = parent.constructor.metadata?.separateGraphs;
         this.width = width;
         let themeContext = St.ThemeContext.get_for_stage(global.stage);
         this.scale_factor = themeContext.scale_factor;
@@ -269,10 +275,11 @@ export const Chart = class SystemMonitor_Chart {
         if (data_a.length !== this.parentC.colors.length) {
             return;
         }
-        let accdata = [];
+        let sum = 0;
         for (let l = 0; l < data_a.length; l++) {
-            accdata[l] = (l === 0) ? data_a[0] : accdata[l - 1] + ((data_a[l] > 0) ? data_a[l] : 0);
-            this.data[l].push(accdata[l]);
+            if (!this.separateGraphs)
+                sum += l === 0 ? data_a[l] : Math.max(0, data_a[l] || 0);
+            this.data[l].push(this.separateGraphs ? data_a[l] : sum);
             if (this.data[l].length > this.width) {
                 this.data[l].shift();
             }
@@ -334,6 +341,11 @@ export const Chart = class SystemMonitor_Chart {
         sm_cairo_set_source_color(cr, this.extension._Background);
         cr.rectangle(0, 0, width, height);
         cr.fill();
+        if (this.separateGraphs) {
+            this._drawLanes(cr, width, height, range);
+            cr.$dispose();
+            return;
+        }
         for (let i = this.parentC.colors.length - 1; i >= 0; i--) {
             let samples = this.data[i].length - 1;
             if (samples > 0) {
@@ -357,6 +369,24 @@ export const Chart = class SystemMonitor_Chart {
             }
         }
         cr.$dispose();
+    }
+    // Each percentage has its own baseline. A missing sample leaves a gap.
+    _drawLanes(cr, width, height, range) {
+        const step = this.scale_factor;
+        const lane = height / this.data.length;
+        for (const [i, series] of this.data.entries()) {
+            sm_cairo_set_source_color(cr, this.parentC.colors[i]);
+            const bottom = (i + 1) * lane;
+            let x = width - series.length * step;
+            for (const value of series) {
+                if (value !== null) {
+                    const h = Math.max(step, value / range * (lane - step));
+                    cr.rectangle(x, bottom - h, step, h);
+                }
+                x += step;
+            }
+            cr.fill();
+        }
     }
     resize(width) {
         if (this.width === width) {
@@ -419,19 +449,10 @@ export const TipMenu = class SystemMonitor_TipMenu extends PopupMenu.PopupMenuBa
         let node = this.sourceActor.get_theme_node();
         let contentbox = node.get_content_box(this.sourceActor.get_allocation_box());
 
-        let sourceTopLeftX = 0;
-        let sourceTopLeftY = 0;
-        let extents = this.sourceActor.get_transformed_extents();
-        let sourceTopLeft = extents.get_top_left();
-        sourceTopLeftY = sourceTopLeft.y;
-        sourceTopLeftX = sourceTopLeft.x;
-        let monitor = Main.layoutManager.findMonitorForActor(this.sourceActor);
-        let [_x, _y] = [sourceTopLeftX + contentbox.x1,
-            sourceTopLeftY + contentbox.y1];
-        let [cx, _cy] = [sourceTopLeftX + (contentbox.x1 + contentbox.x2) / 2,
-            sourceTopLeftY + (contentbox.y1 + contentbox.y2) / 2];
-        let [_xm, ym] = [sourceTopLeftX + contentbox.x2,
-            sourceTopLeftY + contentbox.y2];
+        const {x, y} = this.sourceActor.get_transformed_extents().get_top_left();
+        const monitor = Main.layoutManager.findMonitorForActor(this.sourceActor);
+        const cx = x + (contentbox.x1 + contentbox.x2) / 2;
+        const ym = y + contentbox.y2;
         let [width, height] = this.actor.get_size();
         let tipx = cx - width / 2;
         tipx = Math.max(tipx, monitor.x);
@@ -439,8 +460,8 @@ export const TipMenu = class SystemMonitor_TipMenu extends PopupMenu.PopupMenuBa
         tipx = Math.floor(tipx);
         let tipy = Math.floor(ym);
         // Hacky condition to determine if the status bar is at the top or at the bottom of the screen
-        if (sourceTopLeftY / monitor.height > 0.3) {
-            tipy = sourceTopLeftY - height; // If it is at the bottom, place the tooltip above instead of below
+        if (y / monitor.height > 0.3) {
+            tipy = y - height; // If it is at the bottom, place the tooltip above instead of below
         }
         this.actor.set_position(tipx, tipy);
     }
@@ -696,26 +717,23 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
 
         this.actor.visible = this.config.display;
 
-        const panelLabel = meta?.label || meta?.name?.toLowerCase()?.slice(0, 4) || this.elt;
-        this.label = new St.Label({text: tr(panelLabel),
+        this.label = new St.Label({text: panelLabel(meta, this.elt),
             style_class: Style.get('sm-status-label')});
         this.label.visible = this.config['show-text'];
 
         this.menu_visible = this.config['show-menu'];
 
-        this.label_bin = new St.Bin({child: this.label});
+        this.label_bin = new St.Bin({child: this.label, y_align: Clutter.ActorAlign.CENTER});
         const default_layout = this.label_bin.layout_manager;
         const change_rotate_labels = () => {
             if (this.extension._Schema.get_boolean('rotate-labels')) {
                 this.label.set_rotation_angle(Clutter.RotateAxis.Z_AXIS, -90);
                 this.label.add_style_class_name('rotated');
                 this.label_bin.layout_manager = new RotateBinLayout();
-                this.label_bin.y_align = Clutter.ActorAlign.CENTER;
             } else {
                 this.label.set_rotation_angle(Clutter.RotateAxis.Z_AXIS, 0);
                 this.label.remove_style_class_name('rotated');
                 this.label_bin.layout_manager = default_layout;
-                this.label_bin.y_align = Clutter.ActorAlign.START;
             }
         };
         change_rotate_labels();
@@ -830,11 +848,13 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
             for (let i = 0; i < 2; i++) {
                 if (icons) {
                     items.push(new St.Icon({
-                        icon_size: 2 * IconSize / 3 * Style.iconsize(),
+                        icon_size: Math.max(10, Math.round(2 * IconSize / 3 * Style.iconsize())),
                         icon_name: icons[i]}));
                 } else {
                     items.push(new St.Label({
                         text: tr(labels[i]),
+                        visible: Boolean(labels[i]),
+                        y_align: Clutter.ActorAlign.CENTER,
                         style_class: Style.get('sm-status-label')}));
                 }
                 items.push(new St.Label({
@@ -1017,7 +1037,7 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
         for (let i = 0; i < this.color_name.length; i++) {
             let tipline = new TipItem();
             this.tipmenu.addMenuItem(tipline);
-            tipline.actor.add_child(new St.Label({text: tr(this.color_name[i])}));
+            tipline.actor.add_child(new St.Label({text: tr(this.constructor.metadata?.tipLabels?.[i] ?? this.color_name[i])}));
             this.tip_labels[i] = new St.Label({text: ''});
             tipline.actor.add_child(this.tip_labels[i]);
 
@@ -1031,8 +1051,13 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
     //           this.tip_unit_labels[i].text = unit[i];
     //           }
     //           }
+    // Rate counters still need consecutive samples while the menu is closed.
+    get refreshOnOpen() {
+        return !this.actor.visible && this.menu_visible && this.constructor.metadata?.refreshOnOpen;
+    }
     update() {
-        if (!this.menu_visible && !this.actor.visible) {
+        if ((!this.menu_visible && !this.actor.visible) ||
+            (this.refreshOnOpen && !this.extension.__sm.tray.menu.isOpen)) {
             return GLib.SOURCE_CONTINUE;
         }
         // A throw escaping a GLib source callback removes the source, which
@@ -1121,7 +1146,7 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
         for (let i = 0; i < metrics.length; i++) {
             let val = metricData[metrics[i]];
             if (val !== undefined) {
-                this.vals[i] = typeof val === 'number' ? val : parseFloat(val) || 0;
+                this.vals[i] = typeof val === 'string' ? parseFloat(val) || 0 : val;
                 this.tip_vals[i] = val;
             }
         }

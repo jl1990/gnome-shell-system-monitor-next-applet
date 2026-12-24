@@ -7,6 +7,7 @@ import { ElementBase } from '../base.js';
 
 const Thermal = class SystemMonitor_Thermal extends ElementBase {
     static metadata = {
+        refreshOnOpen: true,
         label: 'thrm',
         name: 'Thermal',
         metrics: [{ key: 'tz0', color: true }],

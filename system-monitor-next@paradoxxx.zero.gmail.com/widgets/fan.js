@@ -7,6 +7,7 @@ import { ElementBase } from '../base.js';
 
 const Fan = class SystemMonitor_Fan extends ElementBase {
     static metadata = {
+        refreshOnOpen: true,
         name: 'Fan',
         metrics: [{ key: 'fan0', color: true }],
         panelUnit: 'rpm',
@@ -35,7 +36,7 @@ const Fan = class SystemMonitor_Fan extends ElementBase {
 
     collectAsync(callback) {
         if (!this.sensors || Object.keys(this.sensors).length === 0) {
-            callback(null);
+            callback({display: '—'});
             return;
         }
         let sensorInfo = this.sensors[this.sensor_label];
@@ -45,7 +46,7 @@ const Fan = class SystemMonitor_Fan extends ElementBase {
                 sm_log(`Invalid fan sensor label: "${this.sensor_label}" (valid choices: ${validLabels})`, 'error');
                 this._display_error = false;
             }
-            callback(null);
+            callback({display: '—'});
             return;
         }
         read_sensor_async(sensorInfo, value => {
@@ -54,7 +55,7 @@ const Fan = class SystemMonitor_Fan extends ElementBase {
                     sm_log(`Error reading fan sensor: "${this.sensor_label}"`, 'error');
                     this._display_error = false;
                 }
-                callback(null);
+                callback({display: '—'});
                 return;
             }
             this._rpm = value;

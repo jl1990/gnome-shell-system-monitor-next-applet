@@ -27,12 +27,17 @@ checkcommand()
 
 GPU_INDEX=${1:-0}
 
-# This will print three lines. The first one is the the total vRAM available,
-# the second one is the used vRAM and the third on is the GPU usage in %.
-if nvidia-smi --list-gpus > /dev/null 2>&1  ; then
-	nvidia-smi -i "$GPU_INDEX" --query-gpu=memory.total,memory.used,utilization.gpu --format=csv,noheader,nounits | while IFS=', ' read -r a b c; do echo "$a"; echo "$b"; echo "$c"; done
+# Existing Shell sessions may still invoke the three-line script directly.
+if [ "${2:-}" != --fallback ] && reading=$(nvidia-smi -i "$GPU_INDEX" \
+	--query-gpu=memory.total,memory.used,utilization.gpu --format=csv,noheader,nounits 2>/dev/null); then
+	IFS=', ' read -r total used load <<EOF
+$reading
+EOF
+	printf '%s\n' "$total" "$used" "$load"
+	exit 0
+fi
 
-elif lsmod | grep amdgpu > /dev/null; then
+if lsmod | grep amdgpu > /dev/null; then
 	# DRM card numbers don't always start at 0 (the GPU can be card1 with
 	# no card0, e.g. alongside an integrated GPU), so map the index to the
 	# Nth card that exposes amdgpu's vram counters.
@@ -48,19 +53,20 @@ elif lsmod | grep amdgpu > /dev/null; then
 	done
 	[ -n "$card" ] || card="card$GPU_INDEX"
 
-	total=$(cat "/sys/class/drm/$card/device/mem_info_vram_total")
+	read -r total < "/sys/class/drm/$card/device/mem_info_vram_total" || exit 1
 	echo $((total / 1024 / 1024))
 
-	used=$(cat "/sys/class/drm/$card/device/mem_info_vram_used")
+	read -r used < "/sys/class/drm/$card/device/mem_info_vram_used" || exit 1
 	echo $((used / 1024 / 1024))
 
-	cat "/sys/class/drm/$card/device/gpu_busy_percent"
+	cat "/sys/class/drm/$card/device/gpu_busy_percent" 2>/dev/null || echo N/A
 
 elif checkcommand glxinfo; then
-	TOTALVRAM=$(glxinfo | grep -A2 -i GL_NVX_gpu_memory_info | grep -E -i 'dedicated')
+	info=$(glxinfo) || exit 1
+	TOTALVRAM=$(printf '%s\n' "$info" | grep -A2 -i GL_NVX_gpu_memory_info | grep -E -i 'dedicated')
 	TOTALVRAM=${TOTALVRAM##*:[[:blank:]]}
 	TOTALVRAM=${TOTALVRAM%%[[:blank:]]MB*}
-	AVAILVRAM=$(glxinfo | grep -A4 -i GL_NVX_gpu_memory_info | grep -E -i 'available dedicated')
+	AVAILVRAM=$(printf '%s\n' "$info" | grep -A4 -i GL_NVX_gpu_memory_info | grep -E -i 'available dedicated')
 	AVAILVRAM=${AVAILVRAM##*:[[:blank:]]}
 	AVAILVRAM=${AVAILVRAM%%[[:blank:]]MB*}
 	FREEVRAM=$((TOTALVRAM - AVAILVRAM))

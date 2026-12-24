@@ -40,7 +40,7 @@ const SMGeneralPrefsPage = GObject.registerClass({
         'compact_display', 'center_display', 'left_display', 'rotate_labels',
         'tooltip_delay_ms', 'graph_delay_m', 'disk_usage_style',
         'custom_monitor_switch', 'custom_monitor_command'],
-}, class SMGeneralPrefsPage extends Adw.PreferencesPage {
+}, class extends Adw.PreferencesPage {
     constructor(settings, params = {}) {
         super(params);
 
@@ -359,7 +359,7 @@ const SMMonitorRow = GObject.registerClass({
         'config-changed': {},
         'delete-requested': {},
     },
-}, class SMMonitorRow extends Adw.ExpanderRow {
+}, class extends Adw.ExpanderRow {
     constructor(config, params = {}) {
         super(params);
 
@@ -665,7 +665,7 @@ const SMMonitorRow = GObject.registerClass({
 
 const SMMonitorsPage = GObject.registerClass({
     GTypeName: 'SMMonitorsPage',
-}, class SMMonitorsPage extends Adw.PreferencesPage {
+}, class extends Adw.PreferencesPage {
     constructor(settings, params = {}) {
         super({
             title: _('Monitors'),
@@ -881,7 +881,7 @@ const PROJECT_URL = 'https://github.com/mgalgs/gnome-shell-system-monitor-next-a
 
 const SMWhatsNewPage = GObject.registerClass({
     GTypeName: 'SMWhatsNewPage',
-}, class SMWhatsNewPage extends Adw.PreferencesPage {
+}, class extends Adw.PreferencesPage {
     constructor(metadata = {}, params = {}) {
         super({
             title: _('About'),
