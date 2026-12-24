@@ -1,3 +1,9 @@
+# Pulse Panel
+
+On a clean checkout of `gpu-panel`, match the semantic version in package.json and metadata.json, and increment the integer GNOME version in Makefile. Run `bash scripts/cut-release.sh --package-panel PREVIOUS_COMMIT` with the previous release tag or commit. Review the generated notes and checksums in dist, then attach pulse-panel.zip, SHA256SUMS and CHANGELOG.md to the corresponding stable GitHub release. The packaging command never publishes or tags.
+
+The instructions below describe the legacy upstream release process.
+
 # Releasing
 
 This project ships to [extensions.gnome.org][ego] (EGO). A release is one

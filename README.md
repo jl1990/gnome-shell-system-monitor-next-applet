@@ -2,6 +2,12 @@
 
 An independent GNOME Shell extension based on [System Monitor Next](https://github.com/mgalgs/gnome-shell-system-monitor-next-applet). The fork uses its own extension ID, settings, translations, style classes and CPU history.
 
+## Pulse Panel 1.1
+
+Open the panel for history, per-device performance, top processes and estimated energy. The Advanced preferences control presentation, local history, alerts, activity profiles and portable settings. Docker access is opt-in. The energy estimate covers available CPU and GPU sensors only. Set a local price per kWh to estimate cost.
+
+Advanced metrics use a persistent Python 3 sampler and the NVIDIA driver’s NVML library when available. The optional system service in `support/metrics` is separate from the extension ZIP. Checking for a new release and installing it each require confirmation.
+
 ## Installation
 
 From a checkout of the `gpu-panel` branch, run `make install`, sign out and back in, then run `gnome-extensions enable pulse-panel@local.gnome`. The original remains installed independently. Use `make zip-file` for a distributable archive.
@@ -55,7 +61,7 @@ Before installing, ensure you have the necessary system packages (note that if y
   ];
   ```
 
-For NVIDIA graphics card memory monitoring, install `nvidia-smi`.
+The fallback NVIDIA reader uses `nvidia-smi`.
 
 For thermal and fan monitoring, install `lm-sensors` (`lm_sensors` on some distros) for the widest sensor coverage. The Add Monitor dialog picks one source per sensor type: if `lm-sensors` reports any sensor of that type, its list is offered on its own; only when `lm-sensors` reports none for that type does the dialog fall back to reading sysfs directly. So a sensor that `lm-sensors` does not recognize is not offered even if sysfs exposes it, as long as `lm-sensors` reports at least one other sensor of that type. Monitors you already have keep working either way.
 

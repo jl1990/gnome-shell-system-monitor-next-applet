@@ -27,6 +27,36 @@ usage() {
     printf '  --dry-run  run checks and build, but do not tag or push\n'
 }
 
+# Pulse Panel uses semantic tags independently of the inherited v3.N releases.
+# These paths never create a tag or publish files.
+if [[ ${1:-} == --notes-only || ${1:-} == --package-panel ]]; then
+    cd "$(dirname "$0")/.."
+    previous=$(git rev-parse --verify --end-of-options "${2:?expected previous release}^{commit}")
+    panel_version=$(node -p "require('./package.json').version")
+    [[ $panel_version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+    notes() {
+        printf '# Pulse Panel %s\n\n' "$panel_version"
+        git log --no-merges --format='- %s' "$previous..HEAD"
+    }
+    if [[ $1 == --notes-only ]]; then
+        notes
+        exit 0
+    fi
+    git diff --quiet HEAD
+    make check
+    python3 -IB - "$UUID" "$ZIPFILE" "$panel_version" <<'PYTHON'
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1] + '/widgets/collectors')
+import update
+update.validate(Path(sys.argv[2]).read_bytes(), sys.argv[3], '50')
+PYTHON
+    cp "$ZIPFILE" dist/pulse-panel.zip
+    notes >dist/CHANGELOG.md
+    (cd dist && sha256sum pulse-panel.zip >SHA256SUMS)
+    exit 0
+fi
+
 dry_run=false
 version=""
 for arg in "$@"; do
