@@ -8,6 +8,10 @@ on:
   pull_request:
     branches:
       - master
+      - gpu-panel
+
+permissions:
+  contents: read
 
 jobs:
   make-check:
@@ -33,10 +37,45 @@ jobs:
       - name: Run widget tests
         run: |
           npm test
-          python3 -B testing/test_benchmark.py
+          cd testing
+          # test_gui.py drives a separate, interactive dogtail session.
+          python3 -B -m unittest $(printf '%s\n' test_*.py | grep -vx test_gui.py)
 
       - name: Set up uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Run make check
         run: make check
+
+  shell:
+    name: Headless GNOME on Ubuntu ${{ matrix.ubuntu }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        ubuntu: ['24.04', '26.04']
+    container: ubuntu:${{ matrix.ubuntu }}
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install build tools and software rendering
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git python3 make gettext libglib2.0-bin \
+            dbus gnome-shell gjs libgl1-mesa-dri fonts-dejavu-core imagemagick \
+            gir1.2-gnomedesktop-4.0 gir1.2-gtop-2.0 gir1.2-nm-1.0 \
+            gir1.2-upowerglib-1.0 gir1.2-soup-3.0
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test panel, menu and resource budgets
+        run: |
+          gnome-shell --version
+          make build
+          mkdir -p /run/dbus
+          dbus-daemon --system --fork
+          useradd --create-home pulse-test
+          runuser -u pulse-test -- python3 -B testing/regression.py --seconds 60

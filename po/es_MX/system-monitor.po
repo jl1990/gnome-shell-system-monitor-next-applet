@@ -7,7 +7,7 @@ msgstr ""
 "PO-Revision-Date: \n"
 "Last-Translator: Carlos A. Gonzalez <betology@gmail.com>\n"
 "Language-Team: \n"
-"Language: \n"
+"Language: es_MX\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -326,7 +326,7 @@ msgstr "Monitor de sistema"
 
 #: extension.js:316 prefs.js:773
 msgid "Cancel"
-msgstr ""
+msgstr "Cancelar"
 
 #: extension.js:1076
 msgid "Battery"
@@ -746,3 +746,333 @@ msgstr "Temperatura"
 
 msgid "Power"
 msgstr "Potencia"
+
+msgid "Sustained memory growth"
+msgstr "Aumento sostenido de memoria"
+
+msgid "High load while idle"
+msgstr "Carga alta en reposo"
+
+msgid "Throttling"
+msgstr "Limitación de frecuencia"
+
+msgid "No process data"
+msgstr "Sin datos de procesos"
+
+msgid "CPU · per core"
+msgstr "CPU · por núcleo"
+
+msgid "RAM · resident"
+msgstr "RAM · residente"
+
+msgid "None"
+msgstr "Ninguno"
+
+msgid "Core / memory clocks"
+msgstr "Frecuencias de núcleo y memoria"
+
+msgid "Power / limit"
+msgstr "Potencia / límite"
+
+msgid "Encoder / decoder"
+msgstr "Codificación / decodificación"
+
+msgid "Clock limits"
+msgstr "Límites de frecuencia"
+
+msgid "Link speed"
+msgstr "Velocidad del enlace"
+
+msgid "Now"
+msgstr "Ahora"
+
+msgid "Peak"
+msgstr "Pico"
+
+msgid "Total"
+msgstr "Total"
+
+msgid "Activity / latency"
+msgstr "Actividad / latencia"
+
+msgid "No device data"
+msgstr "Sin datos de dispositivos"
+
+msgid "Enable Docker monitoring in Preferences"
+msgstr "Activa el monitoreo de Docker en Preferencias"
+
+msgid "Reading container statistics…"
+msgstr "Leyendo estadísticas de contenedores…"
+
+msgid "Local Docker statistics unavailable"
+msgstr "Estadísticas locales de Docker no disponibles"
+
+msgid "Container · CPU and RAM"
+msgstr "Contenedor · CPU y RAM"
+
+msgid "No running containers"
+msgstr "No hay contenedores en ejecución"
+
+msgid "Idle"
+msgstr "Reposo"
+
+msgid "Work"
+msgstr "Trabajo"
+
+msgid "Gaming"
+msgstr "Juegos"
+
+msgid "AI"
+msgstr "IA"
+
+msgid "Measured devices"
+msgstr "Dispositivos medidos"
+
+msgid "Measured total"
+msgstr "Total medido"
+
+msgid "Estimate · measured devices only"
+msgstr "Estimación · solo dispositivos medidos"
+
+msgid "Energy"
+msgstr "Energía"
+
+msgid "Cost"
+msgstr "Costo"
+
+msgid "Profile"
+msgstr "Perfil"
+
+msgid "No peaks recorded"
+msgstr "Sin picos registrados"
+
+msgid "No alerts recorded"
+msgstr "Sin alertas registradas"
+
+msgid "Resume alerts"
+msgstr "Reanudar alertas"
+
+msgid "Snooze alerts"
+msgstr "Silenciar alertas"
+
+msgid "Performance details"
+msgstr "Detalles de rendimiento"
+
+msgid "Processes"
+msgstr "Procesos"
+
+msgid "Hardware"
+msgstr "Hardware"
+
+msgid "I/O"
+msgstr "E/S"
+
+msgid "Energy and alerts"
+msgstr "Energía y alertas"
+
+msgid "Peaks"
+msgstr "Picos"
+
+msgid "No samples yet"
+msgstr "Aún no hay muestras"
+
+msgid "Min"
+msgstr "Mín."
+
+msgid "Avg"
+msgstr "Media"
+
+msgid "Max"
+msgstr "Máx."
+
+msgid "History"
+msgstr "Historial"
+
+msgid "1 min"
+msgstr "1 min"
+
+msgid "5 min"
+msgstr "5 min"
+
+msgid "1 h"
+msgstr "1 h"
+
+msgid "24 h"
+msgstr "24 h"
+
+msgid "Apply these preferences?"
+msgstr "¿Aplicar estas preferencias?"
+
+msgid "Settings and matching monitor styles will change. Local device assignments and connections are preserved. Preferences will close."
+msgstr "Cambiarán los ajustes y los estilos de los monitores coincidentes. Se conservarán las conexiones y los dispositivos locales asignados. Se cerrarán las preferencias."
+
+msgid "Apply"
+msgstr "Aplicar"
+
+msgid "Could not apply the settings."
+msgstr "No se pudieron aplicar los ajustes."
+
+msgid "Could not open the file."
+msgstr "No se pudo abrir el archivo."
+
+msgid "Choose a valid Pulse Panel JSON file up to 512 KiB."
+msgstr "Elige un archivo JSON válido de Pulse Panel de hasta 512 KiB."
+
+msgid "Preferences exported."
+msgstr "Preferencias exportadas."
+
+msgid "Could not save the file."
+msgstr "No se pudo guardar el archivo."
+
+msgid "Export preferences"
+msgstr "Exportar preferencias"
+
+msgid "Import preferences"
+msgstr "Importar preferencias"
+
+msgid "Choose a local file."
+msgstr "Elige un archivo local."
+
+msgid "Could not transfer preferences."
+msgstr "No se pudieron transferir las preferencias."
+
+msgid "Advanced"
+msgstr "Avanzado"
+
+msgid "Appearance and history"
+msgstr "Apariencia e historial"
+
+msgid "History window"
+msgstr "Intervalo del historial"
+
+msgid "1 minute"
+msgstr "1 minuto"
+
+msgid "5 minutes"
+msgstr "5 minutos"
+
+msgid "1 hour"
+msgstr "1 hora"
+
+msgid "24 hours"
+msgstr "24 horas"
+
+msgid "Use icons for monitor labels"
+msgstr "Usar iconos en las etiquetas de los monitores"
+
+msgid "Fit monitors to available space"
+msgstr "Ajustar los monitores al espacio disponible"
+
+msgid "Smooth curves"
+msgstr "Curvas suaves"
+
+msgid "Gradient fill"
+msgstr "Relleno degradado"
+
+msgid "Color by utilization"
+msgstr "Color según el uso"
+
+msgid "Keep history between sessions"
+msgstr "Conservar el historial entre sesiones"
+
+msgid "Store readings locally for up to 24 hours."
+msgstr "Guarda las lecturas en este equipo durante un máximo de 24 horas."
+
+msgid "Monitoring and alerts"
+msgstr "Monitoreo y alertas"
+
+msgid "Activity profile"
+msgstr "Perfil de actividad"
+
+msgid "Manual"
+msgstr "Manual"
+
+msgid "Automatic"
+msgstr "Automático"
+
+msgid "AI inference"
+msgstr "Inferencia de IA"
+
+msgid "Advanced metrics"
+msgstr "Métricas avanzadas"
+
+msgid "Collect process and hardware statistics locally."
+msgstr "Recopila estadísticas locales de procesos y hardware."
+
+msgid "Docker containers"
+msgstr "Contenedores de Docker"
+
+msgid "Read local container statistics using your existing permissions."
+msgstr "Consulta las estadísticas locales de los contenedores con tus permisos actuales."
+
+msgid "Smart insights"
+msgstr "Detección inteligente"
+
+msgid "Detect sustained load, memory growth and throttling."
+msgstr "Detecta la carga sostenida, el aumento de memoria y los límites de frecuencia."
+
+msgid "Continue monitoring for alerts while locked"
+msgstr "Seguir comprobando alertas con la pantalla bloqueada"
+
+msgid "Snooze duration in minutes"
+msgstr "Duración del silencio en minutos"
+
+msgid "Energy estimate"
+msgstr "Estimación de energía"
+
+msgid "Uses available CPU and GPU power readings. Other components are excluded."
+msgstr "Usa las lecturas de potencia disponibles de CPU y GPU. Se excluyen los demás componentes."
+
+msgid "Currency"
+msgstr "Moneda"
+
+msgid "Price per kWh"
+msgstr "Precio por kWh"
+
+msgid "Preferences and updates"
+msgstr "Preferencias y actualizaciones"
+
+msgid "Transfer appearance, thresholds and monitor order. Commands, connections, permissions and device names stay on this computer."
+msgstr "Transfiere la apariencia, los umbrales y el orden de los monitores. Los comandos, las conexiones, los permisos y los nombres de dispositivos se quedan en este equipo."
+
+msgid "Check for updates"
+msgstr "Buscar actualizaciones"
+
+msgid "Close"
+msgstr "Cerrar"
+
+msgid "Check for Pulse Panel updates?"
+msgstr "¿Buscar actualizaciones de Pulse Panel?"
+
+msgid "Contact GitHub to check the latest stable release. No settings or usage data are sent."
+msgstr "Consulta en GitHub la última versión estable. No se envían ajustes ni datos de uso."
+
+msgid "Check"
+msgstr "Buscar"
+
+msgid "Pulse Panel is up to date"
+msgstr "Pulse Panel está actualizado"
+
+msgid "Install Pulse Panel %s?"
+msgstr "¿Instalar Pulse Panel %s?"
+
+msgid "Download the ZIP from GitHub, verify its checksum and GNOME compatibility, then replace your local extension."
+msgstr "Se descargará el ZIP de GitHub, se comprobarán su suma de verificación y su compatibilidad con GNOME y se sustituirá la extensión local."
+
+msgid "Install"
+msgstr "Instalar"
+
+msgid "Pulse Panel installed"
+msgstr "Pulse Panel instalado"
+
+msgid "Sign out and back in to load the new version."
+msgstr "Cierra la sesión y vuelve a entrar para cargar la nueva versión."
+
+msgid "Check your connection and whether a stable release is published."
+msgstr "Comprueba la conexión y si hay una versión estable publicada."
+
+msgid "The package changed, could not be verified, is incompatible, or could not be installed."
+msgstr "El paquete ha cambiado, no se ha podido verificar, es incompatible o no se ha podido instalar."
+
+msgid "Update failed"
+msgstr "Error de actualización"
