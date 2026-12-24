@@ -32,6 +32,77 @@ function color_to_hex(color) {
     return output;
 }
 
+function createOverview(settings) {
+    const page = new Adw.PreferencesPage({
+        title: _('Overview'),
+        icon_name: 'view-grid-symbolic',
+    });
+
+    const panel = new Adw.PreferencesGroup({
+        title: _('Panel layout'),
+        description: _('Presets change how visible monitors look. Select Custom to use the settings saved in Monitors.'),
+    });
+    page.add(panel);
+
+    const profiles = [
+        ['minimal', _('Minimal')],
+        ['compact', _('Compact')],
+        ['detailed', _('Detailed')],
+        ['custom', _('Custom')],
+    ];
+    const model = new Gtk.StringList();
+    for (const [, label] of profiles)
+        model.append(label);
+    const profile = new Adw.ComboRow({title: _('Display profile'), model});
+    const syncProfile = () => {
+        const selected = settings.get_string('panel-profile');
+        profile.selected = profiles.findIndex(([id]) => id === selected);
+    };
+    syncProfile();
+    const handler = settings.connect('changed::panel-profile', syncProfile);
+    page.connect('destroy', () => settings.disconnect(handler));
+    profile.connect('notify::selected', () => {
+        const id = profiles[profile.selected]?.[0];
+        if (id && settings.get_string('panel-profile') !== id)
+            settings.set_string('panel-profile', id);
+    });
+    panel.add(profile);
+
+    const adaptive = new Adw.SwitchRow({
+        title: _('Adaptive refresh'),
+        subtitle: _('After one minute of inactivity, wait four times longer between readings, up to 30 seconds.'),
+    });
+    settings.bind('adaptive-refresh', adaptive, 'active', Gio.SettingsBindFlags.DEFAULT);
+    panel.add(adaptive);
+
+    const alerts = new Adw.PreferencesGroup({title: _('Alerts')});
+    page.add(alerts);
+    const enabled = new Adw.SwitchRow({
+        title: _('Desktop notifications'),
+        subtitle: _('Notify me when a monitored value reaches its limit.'),
+    });
+    settings.bind('alerts-enabled', enabled, 'active', Gio.SettingsBindFlags.DEFAULT);
+    alerts.add(enabled);
+
+    const limits = [
+        ['ram-threshold', _('Memory usage (%)'), 100],
+        ['vram-threshold', _('Video memory usage (%)'), 100],
+        ['cpu-temp-threshold', _('CPU temperature (°C)'), 110],
+        ['gpu-temp-threshold', _('GPU temperature (°C)'), 110],
+    ];
+    for (const [key, title, upper] of limits) {
+        const row = new Adw.SpinRow({
+            title,
+            numeric: true,
+            adjustment: new Gtk.Adjustment({lower: 50, upper, step_increment: 1, page_increment: 5}),
+        });
+        settings.bind(key, row, 'value', Gio.SettingsBindFlags.DEFAULT);
+        enabled.bind_property('active', row, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
+        alerts.add(row);
+    }
+    return page;
+}
+
 // ** General Preferences Page **
 const SMGeneralPrefsPage = GObject.registerClass({
     GTypeName: 'PulseSMGeneralPrefsPage',
@@ -891,7 +962,7 @@ const SMWhatsNewPage = GObject.registerClass({
 
         let aboutGroup = new Adw.PreferencesGroup({
             title: 'Pulse Panel',
-            description: _('Modular, config-driven system monitoring for your GNOME desktop. Add, remove, and reorder monitors freely — each with independent settings.'),
+            description: _('Resource monitoring for GNOME with an independent layout and preferences.'),
         });
         this.add(aboutGroup);
 
@@ -903,33 +974,25 @@ const SMWhatsNewPage = GObject.registerClass({
         }));
         aboutGroup.add(versionRow);
 
-        let featuresGroup = new Adw.PreferencesGroup({
-            title: _("What's New"),
-        });
+        const featuresGroup = new Adw.PreferencesGroup({title: _('Using Pulse Panel')});
         this.add(featuresGroup);
 
         this._addFeatureRow(featuresGroup,
-            'list-add-symbolic',
-            _('Multi-Device Monitoring'),
-            _('Add multiple instances of any monitor type. Track individual CPU cores, specific network interfaces, or separate GPU devices — each with its own colors and refresh rate.')
+            'view-grid-symbolic',
+            _('Display profiles'),
+            _('Choose a preset in Overview or select Custom to adjust each monitor separately.')
         );
 
         this._addFeatureRow(featuresGroup,
-            'network-server-symbolic',
-            _('Prometheus Metrics'),
-            _('Graph any metric from a Prometheus-compatible exporter directly in your panel. Monitor custom application metrics, hardware sensors, or anything with a metrics endpoint — no code changes required.')
+            'utilities-system-monitor-symbolic',
+            _('GPU and video memory'),
+            _('Track processing and memory separately. Open the panel menu for temperature, power and fan speed when available.')
         );
 
         this._addFeatureRow(featuresGroup,
             'view-list-symbolic',
-            _('Drag &amp; Drop Reordering'),
-            _('Reorder monitors by dragging them in the Monitors tab. Changes apply instantly — no shell restart required.')
-        );
-
-        this._addFeatureRow(featuresGroup,
-            'applications-graphics-symbolic',
-            _('Theme Integration'),
-            _("Panel widgets automatically use your desktop theme's foreground color for text and labels, blending seamlessly with any theme.")
+            _('Organize monitors'),
+            _('Drag monitors to reorder them. Add another instance to track a different device.')
         );
 
         let linksGroup = new Adw.PreferencesGroup({
@@ -1001,6 +1064,8 @@ const SMWhatsNewPage = GObject.registerClass({
 export default class SystemMonitorExtensionPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         let settings = this.getSettings();
+
+        window.add(createOverview(settings));
 
         let generalSettingsPage = new SMGeneralPrefsPage(settings);
         window.add(generalSettingsPage);

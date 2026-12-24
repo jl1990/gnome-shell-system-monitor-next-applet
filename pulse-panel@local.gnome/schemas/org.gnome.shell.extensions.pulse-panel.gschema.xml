@@ -14,6 +14,39 @@
     <value value="1" nick="average"/>
   </enum>
   <schema id="org.gnome.shell.extensions.pulse-panel" path="/org/gnome/shell/extensions/pulse-panel/">
+    <key name="panel-profile" type="s">
+      <choices><choice value="custom"/><choice value="minimal"/><choice value="compact"/><choice value="detailed"/></choices>
+      <default>'compact'</default>
+      <summary>Panel layout preset</summary>
+    </key>
+    <key name="adaptive-refresh" type="b">
+      <default>true</default>
+      <summary>Slow sampling after a minute of inactivity</summary>
+    </key>
+    <key name="alerts-enabled" type="b">
+      <default>false</default>
+      <summary>Notify after two consecutive high readings</summary>
+    </key>
+    <key name="ram-threshold" type="i">
+      <range min="50" max="100"/>
+      <default>90</default>
+      <summary>Alert threshold for ram</summary>
+    </key>
+    <key name="vram-threshold" type="i">
+      <range min="50" max="100"/>
+      <default>90</default>
+      <summary>Alert threshold for vram</summary>
+    </key>
+    <key name="gpu-temp-threshold" type="i">
+      <range min="50" max="110"/>
+      <default>85</default>
+      <summary>Alert threshold for gpu-temp</summary>
+    </key>
+    <key name="cpu-temp-threshold" type="i">
+      <range min="50" max="110"/>
+      <default>90</default>
+      <summary>Alert threshold for cpu-temp</summary>
+    </key>
     <key name="settings-schema-version" type="i">
       <default>0</default>
       <summary>Settings schema version</summary>

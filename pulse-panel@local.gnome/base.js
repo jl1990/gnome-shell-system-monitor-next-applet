@@ -30,23 +30,9 @@ import St from "gi://St";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import * as PopupMenu from "resource:///org/gnome/shell/ui/popupMenu.js";
 
+import { AlertState, alertValues, sampleInterval } from './widgets/policy.js';
 import { sm_log } from './utils.js';
 import { parse_bytearray, source_is_alive, source_remove_if_alive } from './common.js';
-
-Clutter.Actor.prototype.raise_top = function raise_top() {
-    const parent = this.get_parent();
-    if (!parent) {
-        return;
-    }
-    parent.set_child_above_sibling(this, null);
-}
-Clutter.Actor.prototype.reparent = function reparent(newParent) {
-    const parent = this.get_parent();
-    if (parent) {
-        parent.remove_child(this);
-    }
-    newParent.add_child(this);
-}
 
 // gettext('') returns the PO catalog header instead of an empty string, so
 // dynamic strings (widget metadata units/labels) that may be empty must be
@@ -473,7 +459,7 @@ export const TipMenu = class SystemMonitor_TipMenu extends PopupMenu.PopupMenuBa
         this.isOpen = true;
         this.actor.show();
         this._shift();
-        this.actor.raise_top();
+        this.actor.get_parent()?.set_child_above_sibling(this.actor, null);
         this.emit('open-state-changed', true);
     }
     close(_animate) {
@@ -782,8 +768,45 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
 
         this.tip_format(meta?.tooltipUnit ?? '');
     }
+    get effectiveInterval() {
+        return sampleInterval(l_limit(this.config['refresh-time']), this.extension.idle);
+    }
+
+    updateInterval() {
+        if (this._lastInterval === this.effectiveInterval)
+            return;
+        this.restart_update_timer(this.effectiveInterval);
+        this.stopSampling?.();
+        this.update();
+    }
+
+    get needsAlerts() {
+        return this.extension.alerts && ['memory', 'thermal', 'gpu'].includes(this.config.type) &&
+            (this.actor.visible || this.menu_visible);
+    }
+
+    resetAlerts() {
+        this._alertStates = {};
+        if (this.refreshOnOpen && !this.extension.__sm.tray.menu.isOpen)
+            this.stopSampling?.();
+    }
+
+    _checkAlerts(data) {
+        this._alertStates ??= {};
+        const values = alertValues(this.config.type, data ?? {});
+        for (const [key, value] of Object.entries(values)) {
+            this._alertStates[key] ??= new AlertState();
+            const state = this._alertStates[key];
+            if (!state.observe(value, this.extension._Schema.get_int(key)))
+                continue;
+            const unit = key.includes('temp') ? '°C' : '%';
+            const name = key === 'vram-threshold' ? this.item_name + ' VRAM' : this.item_name;
+            Main.notify('Pulse Panel', name + ' · ' + Math.round(value) + unit);
+        }
+    }
+
     _activateTimers() {
-        this.restart_update_timer(l_limit(this.config['refresh-time']));
+        this.restart_update_timer(this.effectiveInterval);
         this._initialUpdateId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             this._initialUpdateId = null;
             this.update();
@@ -801,7 +824,7 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
         }
 
         if (oldConfig['refresh-time'] !== newConfig['refresh-time']) {
-            this.restart_update_timer(l_limit(newConfig['refresh-time']));
+            this.updateInterval();
         }
 
         if (oldConfig['graph-width'] !== newConfig['graph-width']) {
@@ -1055,7 +1078,7 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
     //           }
     // Rate counters still need consecutive samples while the menu is closed.
     get refreshOnOpen() {
-        return !this.actor.visible && this.menu_visible && this.constructor.metadata?.refreshOnOpen;
+        return !this.actor.visible && this.menu_visible && !this.needsAlerts && this.constructor.metadata?.refreshOnOpen;
     }
     update() {
         if ((!this.menu_visible && !this.actor.visible) ||
@@ -1111,6 +1134,8 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
     }
     _applyCollected(data) {
         try {
+            if (this.needsAlerts)
+                this._checkAlerts(data);
             if (data)
                 this._autoApply(data);
             this._postApply();

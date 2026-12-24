@@ -30,6 +30,7 @@ import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import * as PanelMenu from "resource:///org/gnome/shell/ui/panelMenu.js";
 import * as PopupMenu from "resource:///org/gnome/shell/ui/popupMenu.js";
 
+import { profileConfig } from './widgets/policy.js';
 import { sm_log } from './utils.js';
 import { migrateSettings } from './migration.js';
 import { color_from_string, smStyleManager, build_menu_info } from './base.js';
@@ -165,8 +166,53 @@ export default class SystemMonitorExtension extends Extension {
         }
     }
 
+    _panelConfigs() {
+        const profile = this._Schema.get_string('panel-profile');
+        return parseMonitorConfigs(this._Schema.get_strv('monitors')).map(config => profileConfig(config, profile));
+    }
+
+    _setIdle(idle) {
+        if (this.idle === idle)
+            return;
+        this.idle = idle;
+        for (const widget of this.__sm.elts)
+            widget.updateInterval();
+    }
+
+    _stopIdleWatch() {
+        if (this._idleWatch)
+            this._idleMonitor.remove_watch(this._idleWatch);
+        if (this._activeWatch)
+            this._idleMonitor.remove_watch(this._activeWatch);
+        this._idleWatch = null;
+        this._activeWatch = null;
+    }
+
+    _watchActivity() {
+        this._stopIdleWatch();
+        this._setIdle(false);
+        if (!this._Schema.get_boolean('adaptive-refresh'))
+            return;
+        this._idleMonitor = Shell.Global.get().backend.get_core_idle_monitor();
+        this._idleWatch = this._idleMonitor.add_idle_watch(60000, () => {
+            this._setIdle(true);
+            this._activeWatch = this._idleMonitor.add_user_active_watch(() => {
+                this._activeWatch = null;
+                this._setIdle(false);
+            });
+        });
+    }
+
+    _refreshAlerts() {
+        this.alerts = this._Schema.get_boolean('alerts-enabled');
+        for (const widget of this.__sm.elts) {
+            widget.resetAlerts();
+            widget.update();
+        }
+    }
+
     _syncMonitors() {
-        const newConfigs = parseMonitorConfigs(this._Schema.get_strv('monitors'));
+        const newConfigs = this._panelConfigs();
         const oldUUIDs = new Set(this.__sm.elts.map(elt => elt.config.uuid));
         const newUUIDs = new Set(newConfigs.map(c => c.uuid));
 
@@ -219,6 +265,8 @@ export default class SystemMonitorExtension extends Extension {
         sm_log('applet enable from ' + this.path);
 
         this._Schema = this.getSettings();
+        this.idle = false;
+        this.alerts = this._Schema.get_boolean('alerts-enabled');
         try {
             migrateSettings(this);
         } catch (e) {
@@ -283,7 +331,7 @@ export default class SystemMonitorExtension extends Extension {
         this._box.add_child(this.__sm.icon.actor);
 
         // Create widgets from monitors config
-        const monitorConfigs = parseMonitorConfigs(this._Schema.get_strv('monitors'));
+        const monitorConfigs = this._panelConfigs();
         for (const config of monitorConfigs) {
             const widget = this._createWidget(config);
             if (widget) {
@@ -296,6 +344,12 @@ export default class SystemMonitorExtension extends Extension {
         this._Schema.connectObject(
             'changed::background', (schema, key) => {
                 this._Background = color_from_string(this._Schema.get_string(key));
+            },
+            'changed::panel-profile', () => this._syncMonitors(),
+            'changed::adaptive-refresh', () => this._watchActivity(),
+            'changed', (_schema, key) => {
+                if (key === 'alerts-enabled' || key.endsWith('-threshold'))
+                    this._refreshAlerts();
             },
             'changed::monitors', () => this._syncMonitors(),
             'changed::disk-usage-style', () => change_usage(this),
@@ -363,6 +417,7 @@ export default class SystemMonitorExtension extends Extension {
         tray.menu.addMenuItem(item);
         Main.panel.menuManager.addMenu(tray.menu);
 
+        this._watchActivity();
         this._startTimerWatchdog();
     }
 
@@ -456,6 +511,8 @@ export default class SystemMonitorExtension extends Extension {
     }
 
     disable() {
+        this._stopIdleWatch();
+        this._idleMonitor = null;
         this._stopTimerWatchdog();
         // Spelled out literally rather than via source_remove_if_alive() so
         // that EGO's lint (EGO-L-004), which pattern-matches a literal
