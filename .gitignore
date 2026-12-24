@@ -25,3 +25,5 @@ tmp
 .continue/
 .aider*
 *.local.*
+
+__pycache__/
