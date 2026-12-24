@@ -6,8 +6,9 @@ Compare fresh 1920x1080 headless shells with the same compact preset plus
 GPU 0, first disabled and then enabled. CPU is Shell's own user + system
 time as a percentage of one core. RSS is its mean resident set, including
 shared pages. Direct main-thread child PIDs are sampled every 100 ms, so
-short-lived helpers may be missed. Child CPU/RSS and D-Bus services are
-excluded. These deltas include noise, not exact per-extension attribution.
+short-lived helpers may be missed. NVIDIA readers are measured separately
+between consecutive observations of each PID. Other helper CPU/RSS and
+D-Bus services are excluded. These deltas include noise, not exact per-extension attribution.
 Repeat on a quiet machine and compare medians before drawing conclusions.
 """
 import argparse
@@ -43,14 +44,28 @@ def sample(pid):
     proc = Path('/proc') / str(pid)
     ticks, pages = parse_stat((proc / 'stat').read_text())
     children = (proc / 'task' / str(pid) / 'children').read_text().split()
-    return time.monotonic(), ticks, pages, set(children)
+    readers = {}
+    for child in children:
+        try:
+            line = (Path('/proc') / child / 'stat').read_text()
+            if line.startswith(f'{child} (nvidia-smi) '):
+                readers[child] = parse_stat(line)
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+    return time.monotonic(), ticks, pages, set(children), readers
 
 
 def summarize(points, hz, page_size):
     seconds = points[-1][0] - points[0][0]
     ticks = points[-1][1] - points[0][1]
     rss = statistics.mean(p[2] for p in points) * page_size / 2**20
-    return dict(shell_cpu_pct=round(100 * ticks / (hz * seconds), 3),
+    reader_ticks = sum(max(0, current[4][pid][0] - previous[4][pid][0])
+                       for previous, current in zip(points, points[1:])
+                       for pid in previous[4].keys() & current[4].keys())
+    reader_pages = statistics.mean(sum(entry[1] for entry in p[4].values()) for p in points)
+    return dict(nvidia_cpu_pct=round(100 * reader_ticks / (hz * seconds), 3),
+                nvidia_rss_mib=round(reader_pages * page_size / 2**20, 2),
+                shell_cpu_pct=round(100 * ticks / (hz * seconds), 3),
                 shell_rss_mib=round(rss, 2),
                 children_peak=max(len(p[3]) for p in points),
                 children_seen=len(set().union(*(p[3] for p in points))))

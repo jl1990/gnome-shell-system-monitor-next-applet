@@ -61,23 +61,25 @@ For thermal and fan monitoring, install `lm-sensors` (`lm_sensors` on some distr
 
 ## Usage
 
-After installation, the system monitor will appear in your top panel. You can configure its appearance and behavior through the GNOME Extensions app or by clicking on the panel and selecting "Preferences".
+Open the panel menu for the latest 60 samples per monitor. Samples are held in memory. The horizontal axis counts observations, so the time span varies with the refresh interval. Disk read/write and network download/upload occupy the upper and lower lanes. Expand File systems for storage usage.
 
-You can also graph your own custom metrics using the Prometheus monitor and a simple script — see [Custom Metrics](docs/widget-authoring.md#custom-metrics-no-code-changes) for details.
+The Overview tab in Preferences controls the following options.
 
-## Screenshots
+- **Minimal** shows values. **Compact** combines values and short graphs. **Detailed** shows wider graphs with values. **Custom** uses the saved per-monitor styles. Switching profiles leaves those settings intact.
+- **Adaptive refresh** slows polling after 60 seconds without input. The interval grows fourfold up to 30 seconds. Intervals already longer than that remain unchanged. Activity restores the configured rates.
+- **Desktop notifications** are off initially. Enable them to monitor RAM, VRAM, GPU temperature and configured thermal sensors. Two consecutive samples at or above the threshold trigger a notification. A reading at least five percentage points or degrees below the threshold re-arms it. Menu-only sensors with alerts enabled continue sampling while the menu is closed.
 
-### Standard View
-![Standard View](screenshots/standard.png)
+Each visible NVIDIA widget maintains one streaming `nvidia-smi` process. Changing its interval restarts the reader. Monitoring can keep a discrete GPU awake. Unsupported counters appear as a dash. Fan speed is the percentage reported by the NVIDIA driver.
 
-### Expanded View
-![Expanded View](screenshots/expanded-wide.png)
+See [Custom Metrics](docs/widget-authoring.md#custom-metrics-no-code-changes) for Prometheus support.
 
 ## Development
 
-### Manual Installation for Development
+### Measuring resource use
 
-To work on the extension, you'll need to clone and locally install it from your cloned repository as described in the [Manual Installation](#manual-installation) section above.
+Run `make build` and `python3 -B testing/benchmark.py --seconds 30` on a GNU/Linux workstation with headless GNOME Shell support. The benchmark creates a clean private session for each run, first without the extension and then with a compact preset and GPU 0. No user monitor configuration is imported.
+
+Shell CPU is a percentage of one logical core. The report separates the NVIDIA reader from Shell. Resident memory includes shared pages. Child counts are sampled every 100 ms and can miss short-lived processes. Repeat the test on a quiet machine before interpreting small differences. Test the measurement code with `python3 -B testing/test_benchmark.py`.
 
 ### Developing under X11
 
@@ -149,7 +151,7 @@ See [`testing/vm/README.md`](testing/vm/README.md) for detailed usage, architect
 
 To contribute a translation:
 1. Fork the repository
-2. Add/update your `po/<YOUR_LANG>/system-monitor-applet.po` file
+2. Add/update your `po/<YOUR_LANG>/system-monitor.po` file
 3. Submit a pull request
 4. Drink water
 
