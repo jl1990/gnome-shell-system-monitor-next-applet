@@ -78,6 +78,10 @@ jobs:
           gnome-shell --version
           make build
           mkdir -p /run/dbus
+          # Package installation creates an empty logind marker, but this
+          # disposable container has no systemd. Let Shell use LoginManagerDummy.
+          if [ -d /run/systemd/seats ]; then rmdir /run/systemd/seats; fi
+          test ! -e /run/systemd/seats
           dbus-daemon --system --fork
           useradd --create-home pulse-test
           runuser -u pulse-test -- env PULSE_TEST_DEBUG=1 python3 -B testing/regression.py --seconds 60
