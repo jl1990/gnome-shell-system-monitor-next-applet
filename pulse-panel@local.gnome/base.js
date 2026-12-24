@@ -796,6 +796,8 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
 
         if (oldConfig.display !== newConfig.display) {
             this.actor.visible = newConfig.display;
+            if (!newConfig.display)
+                this.stopSampling?.();
         }
 
         if (oldConfig['refresh-time'] !== newConfig['refresh-time']) {

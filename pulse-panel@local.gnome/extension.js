@@ -335,6 +335,10 @@ export default class SystemMonitorExtension extends Extension {
                     this.__sm.pie.actor.queue_repaint();
                     this._startMenuRepaintTimer();
                 } else {
+                    for (const widget of this.__sm.elts) {
+                        if (widget.refreshOnOpen)
+                            widget.stopSampling?.();
+                    }
                     source_remove_if_alive(this.menuTimeout);
                     this.menuTimeout = null;
                 }

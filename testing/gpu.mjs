@@ -28,3 +28,13 @@ test('invalid inputs never show fake idle readings', () => {
     assert.equal(gpuReading('N/A,N/A,44', 'en').display, '44');
     assert.equal(gpuReading('32768,512,N/A', 'es').detail, '0,5 / 32');
 });
+
+test('NVIDIA reports degrees Celsius, watts and fan percentage independently', () => {
+    const data = gpuReading('32607, 1809, 14, 45.88, 61.10, 30', 'en');
+    assert.deepEqual(data.telemetry, {temperature: 45.88, power: 61.1, fan: 30});
+    assert.equal(data.metrics.used, 14);
+    const idle = gpuReading('32607, 1809, 0, N/A, [Not Supported], 0', 'en');
+    assert.deepEqual(idle.telemetry, {temperature: null, power: null, fan: 0});
+    for (const raw of ['4096\n3072\n0', '4096, 12, 4, , -12, 120'])
+        assert.deepEqual(gpuReading(raw, 'en').telemetry, {temperature: null, power: null, fan: null});
+});
