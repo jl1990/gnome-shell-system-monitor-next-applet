@@ -30,7 +30,10 @@ const Swap = class SystemMonitor_Swap extends ElementBase {
     }
 
     collect() {
-        GTop.glibtop_get_swap(this.gtop);
+        this.gtop = this.extension.scheduler.once('swap', () => {
+            GTop.glibtop_get_swap(this.gtop);
+            return this.gtop;
+        });
         let swap, total;
         if (this.useGiB) {
             swap = Math.round(this.gtop.used / this._unitConversion) / this._decimals;

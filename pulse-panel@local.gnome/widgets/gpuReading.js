@@ -28,3 +28,7 @@ export function gpuReading(output, locale) {
         tipUnits: ['%', detailUnit],
     };
 }
+
+export function nvmlReading(gpu, locale) {
+    return gpuReading([gpu.total, gpu.used, gpu.load, gpu.temperature, gpu.power, gpu.fan].join(','), locale);
+}

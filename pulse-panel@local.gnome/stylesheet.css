@@ -232,3 +232,61 @@
 .pulse-cell { spacing: 8px; background-color: rgba(125, 135, 150, 0.13); border-radius: 9px; padding: 8px 10px; }
 .pulse-caption { font-size: 0.86em; opacity: 0.8; }
 .pulse-sensor { font-weight: bold; text-align: right; }
+
+.pulse-toolbar { spacing: 4px; padding: 2px 0 6px; }
+.pulse-toolbar-title { font-weight: bold; font-size: 1.08em; }
+.pulse-window {
+    padding: 5px 10px;
+    font-weight: bold;
+    font-size: 0.88em;
+    border-radius: 12px;
+    background-color: rgba(130, 140, 150, 0.13);
+}
+.pulse-window:hover, .pulse-window:focus, .pulse-fold:hover, .pulse-fold:focus {
+    background-color: rgba(130, 140, 150, 0.23);
+}
+.pulse-window:checked {
+    background-color: -st-accent-color;
+    color: -st-accent-fg-color;
+}
+.pulse-fold { padding: 4px 0; border-radius: 6px; }
+.pulse-fold .pulse-section { padding: 0; color: inherit; opacity: 0.85; }
+.pulse-chevron { icon-size: 0.85em; padding-right: 5px; }
+.pulse-history { width: 9em; height: 1.5em; border-radius: 5px; }
+.pulse-inspect {
+    background-color: rgba(25, 28, 35, 0.98);
+    color: #f7f9ff;
+    border: 1px solid rgba(220, 230, 240, 0.28);
+    border-radius: 10px;
+    font-size: 0.9em;
+    padding: 9px 13px;
+}
+
+.pulse-panel-symbol {
+    icon-size: 1em;
+    padding: 0 3px 0 6px;
+}
+
+/* Translucent dark chips give both warning levels contrast on light panels. */
+.pulse-level-warning, .pulse-level-critical {
+    border-radius: 4px;
+    background-color: rgba(25, 23, 26, 0.88);
+}
+#panel .panel-button .pulse-level-warning { color: #ffce6b; }
+#panel .panel-button .pulse-level-critical { color: #ff8880; }
+
+/* Advanced views share the desktop theme's foreground and accent. */
+.pulse-tabs { spacing: 5px; }
+.pulse-tab {
+    border-radius: 9px;
+    background-color: rgba(130, 138, 150, 0.16);
+    font-size: 0.92em;
+    padding: 6px 10px;
+}
+.pulse-tab:hover, .pulse-tab:focus { background-color: rgba(130, 138, 150, 0.34); }
+.pulse-tab:checked { background-color: -st-accent-bg-color; color: -st-accent-fg-color; }
+.pulse-details { min-width: 27em; max-height: 18em; }
+.pulse-detail-row { spacing: 12px; padding: 4px 8px; }
+.pulse-detail-heading { font-size: 0.88em; font-weight: bold; color: -st-accent-color; padding: 9px 8px 4px; }
+.pulse-detail-title { max-width: 24em; }
+.pulse-detail-number { font-weight: bold; text-align: right; }

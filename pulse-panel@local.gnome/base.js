@@ -30,7 +30,8 @@ import St from "gi://St";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import * as PopupMenu from "resource:///org/gnome/shell/ui/popupMenu.js";
 
-import { recordHistory } from './widgets/dashboard.js';
+import { RingBuffer } from './widgets/history.js';
+import { samplePoint } from './widgets/dashboard.js';
 import { buildDashboard } from './widgets/dashboardView.js';
 import { AlertState, alertValues, sampleInterval } from './widgets/policy.js';
 import { sm_log } from './utils.js';
@@ -204,7 +205,7 @@ export const Chart = class SystemMonitor_Chart {
         this.actor.set_height(height);
         this.data = [];
         for (let i = 0; i < this.parentC.colors.length; i++) {
-            this.data[i] = [];
+            this.data[i] = new RingBuffer(Math.max(1, this.width));
         }
         themeContext.connectObject('notify::scale-factor', this.rescale.bind(this), this);
         this.actor.connect('repaint', this._draw.bind(this));
@@ -218,14 +219,15 @@ export const Chart = class SystemMonitor_Chart {
         for (let l = 0; l < data_a.length; l++) {
             if (!this.separateGraphs)
                 sum += l === 0 ? data_a[l] : Math.max(0, data_a[l] || 0);
-            this.data[l].push(this.separateGraphs ? data_a[l] : sum);
-            if (this.data[l].length > this.width) {
-                this.data[l].shift();
-            }
+            const value = this.separateGraphs ? data_a[l] : sum;
+            if (value !== this.data[l].last)
+                this._dirtyTicks = this.width;
+            this.data[l].push(value);
         }
-        if (!this.actor.visible) {
+        // The last change must first move all the way off the graph.
+        if (!this.actor.visible || !this._dirtyTicks)
             return;
-        }
+        this._dirtyTicks--;
         this.actor.queue_repaint();
     }
 
@@ -238,7 +240,9 @@ export const Chart = class SystemMonitor_Chart {
         const n = this.parentC.colors.length;
         const trimmed = values.slice(-this.width);
         for (let i = 0; i < n; i++) {
-            this.data[i] = trimmed.slice();
+            this.data[i] = new RingBuffer(Math.max(1, this.width));
+            for (const value of trimmed)
+                this.data[i].push(value);
         }
         if (this.actor.visible) {
             this.actor.queue_repaint();
@@ -251,6 +255,7 @@ export const Chart = class SystemMonitor_Chart {
         }
         let [width, height] = this.actor.get_surface_size();
         let cr = this.actor.get_context();
+        const data = this.data.map(series => series.toArray());
         let min = 0, max;
         if (this.parentC.min) {
             min = this.parentC.min;
@@ -258,7 +263,7 @@ export const Chart = class SystemMonitor_Chart {
         if (this.parentC.max) {
             max = this.parentC.max;
         } else {
-            max = Math.max.apply(this, this.data[this.data.length - 1]);
+            max = Math.max.apply(this, data[data.length - 1]);
             // Floor the scale. Without it, a widget sitting near zero at login
             // scales to whatever trickle it sees first, so a few KiB/s of
             // background chatter draws a completely full graph.
@@ -281,26 +286,26 @@ export const Chart = class SystemMonitor_Chart {
         cr.rectangle(0, 0, width, height);
         cr.fill();
         if (this.separateGraphs) {
-            this._drawLanes(cr, width, height, range);
+            this._drawLanes(cr, width, height, range, data);
             cr.$dispose();
             return;
         }
         for (let i = this.parentC.colors.length - 1; i >= 0; i--) {
-            let samples = this.data[i].length - 1;
+            let samples = data[i].length - 1;
             if (samples > 0) {
                 cr.moveTo(width, height); // bottom right
                 let x = width - 0.25 * this.scale_factor;
-                cr.lineTo(x, (top - this.data[i][samples] / range) * height);
+                cr.lineTo(x, (top - data[i][samples] / range) * height);
                 x -= 0.5 * this.scale_factor;
                 for (let j = samples; j >= 0; j--) {
-                    let y = (top - this.data[i][j] / range) * height;
+                    let y = (top - data[i][j] / range) * height;
                     cr.lineTo(x, y);
                     x -= 0.5 * this.scale_factor;
                     cr.lineTo(x, y);
                     x -= 0.5 * this.scale_factor;
                 }
                 x += 0.25 * this.scale_factor;
-                cr.lineTo(x, (top - this.data[i][0] / range) * height);
+                cr.lineTo(x, (top - data[i][0] / range) * height);
                 cr.lineTo(x, height);
                 cr.closePath();
                 sm_cairo_set_source_color(cr, this.parentC.colors[i]);
@@ -310,10 +315,10 @@ export const Chart = class SystemMonitor_Chart {
         cr.$dispose();
     }
     // Each percentage has its own baseline. A missing sample leaves a gap.
-    _drawLanes(cr, width, height, range) {
+    _drawLanes(cr, width, height, range, data) {
         const step = this.scale_factor;
-        const lane = height / this.data.length;
-        for (const [i, series] of this.data.entries()) {
+        const lane = height / data.length;
+        for (const [i, series] of data.entries()) {
             sm_cairo_set_source_color(cr, this.parentC.colors[i]);
             const bottom = (i + 1) * lane;
             let x = width - series.length * step;
@@ -332,11 +337,13 @@ export const Chart = class SystemMonitor_Chart {
             return;
         }
         this.width = width;
-        if (this.width < this.data[0].length) {
-            for (let i = 0; i < this.parentC.colors.length; i++) {
-                this.data[i] = this.data[i].slice(-this.width);
-            }
-        }
+        this.data = this.data.map(series => {
+            const resized = new RingBuffer(Math.max(1, width));
+            for (const value of series.toArray().slice(-width))
+                resized.push(value);
+            return resized;
+        });
+        this._dirtyTicks = width;
         this.actor.set_width(this.width * this.scale_factor); // repaints
     }
     rescale(themeContext) {
@@ -615,9 +622,8 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
         this.color_name = meta ? meta.metrics.filter(m => m.color).map(m => m.key) : [];
         this.device_id = config.device;
         this.text_items = [];
-        this.history = [];
+        this.timeline = extension.history.get(config.uuid);
         this.menu_visible = true;
-        this.timeout = null;
         this._updateErrorLogged = false;
         this._asyncGen = 0;
         // Shared by every async Gio call the widget makes; cancelled in
@@ -721,7 +727,7 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
         this.tip_format(meta?.tooltipUnit ?? '');
     }
     get effectiveInterval() {
-        return sampleInterval(l_limit(this.config['refresh-time']), this.extension.idle);
+        return sampleInterval(l_limit(this.config['refresh-time']), this.extension.idle && this.extension._Schema.get_boolean('adaptive-refresh'));
     }
 
     updateInterval() {
@@ -753,7 +759,7 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
                 continue;
             const unit = key.includes('temp') ? '°C' : '%';
             const name = key === 'vram-threshold' ? this.item_name + ' VRAM' : this.item_name;
-            Main.notify('Pulse Panel', name + ' · ' + Math.round(value) + unit);
+            this.extension.monitoring.alert(name + ' · ' + Math.round(value) + unit);
         }
     }
 
@@ -761,11 +767,6 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
         // At logout Shell may destroy the stage without disabling extensions.
         this.actor.connect('destroy', () => this._stopSources());
         this.restart_update_timer(this.effectiveInterval);
-        this._initialUpdateId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-            this._initialUpdateId = null;
-            this.update();
-            return GLib.SOURCE_REMOVE;
-        });
     }
     onSettingsChanged(newConfig) {
         const oldConfig = this.config;
@@ -898,38 +899,10 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
                 });
         }
     }
-    restart_update_timer(interval = null) {
-        interval = interval || this._lastInterval;
-        if (!interval) {
-            sm_log("Invalid call to restart_update_timer", 'error');
-            return;
-        }
-        source_remove_if_alive(this.timeout);
-        this.timeout = GLib.timeout_add(
-            GLib.PRIORITY_DEFAULT_IDLE,
-            interval,
-            this.update.bind(this),
-        );
+    restart_update_timer(interval) {
+        this.extension.scheduler.schedule(this, interval);
         this._lastInterval = interval;
     }
-    /**
-     * Re-arms this widget's sources if the GC destroyed them. Called by the
-     * extension's watchdog; returns true if a repair was needed. Subclasses
-     * owning further sources override this and call super.
-     *
-     * Not every source is worth reviving. Covered here are the ones whose
-     * loss is permanent: the update timer (panel stops moving) and the
-     * async-collect watchdog, whose death leaves _asyncPending latched with
-     * nothing left to clear it, so update() never starts another collect --
-     * the same silent freeze this series exists to fix. The graph scale
-     * cooldown is covered because losing it pins the chart's scale to its
-     * cooldown maximum for the rest of the session.
-     *
-     * Deliberately not covered: _initialUpdateId, a one-shot whose loss just
-     * defers the first paint by one refresh interval, and the TipBox hover
-     * timers, which self-heal because the next enter/leave clears the stale
-     * id before re-arming.
-     */
     revive_timers() {
         if (this._cancellable.is_cancelled())
             return false;
@@ -940,14 +913,6 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
         if (this._asyncPending && !source_is_alive(this._asyncTimeoutId)) {
             this._asyncTimeoutId = null;
             this._asyncPending = false;
-            revived = true;
-        }
-        if (!source_is_alive(this.timeout)) {
-            this.timeout = null;
-            this.restart_update_timer();
-            // Repaired widgets would otherwise keep showing pre-sweep values
-            // for one more interval on top of the detection delay.
-            this.update();
             revived = true;
         }
         if (this.graph_scale_cooldown_timer_id && !source_is_alive(this.graph_scale_cooldown_timer_id)) {
@@ -999,6 +964,8 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
         return !this.actor.visible && this.menu_visible && !this.needsAlerts && this.constructor.metadata?.refreshOnOpen;
     }
     update() {
+        if (this.extension.locked && (!this.extension.allowLocked || !this.needsAlerts))
+            return GLib.SOURCE_CONTINUE;
         if ((!this.menu_visible && !this.actor.visible) ||
             (this.refreshOnOpen && !this.extension.__sm.tray.menu.isOpen)) {
             return GLib.SOURCE_CONTINUE;
@@ -1120,9 +1087,11 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
             this.format(data);
     }
     _recordSample(data, display) {
+        this.timeline.add(Date.now(), samplePoint(this.config.type, data.metrics, display));
+        this.extension.layout?.update(this, data);
         if (this.menu_visible) {
             this.lastSample = data.display === undefined ? {...data, display} : data;
-            recordHistory(this.history, this.config.type, data.metrics, display);
+
             if (this.extension.__sm.tray.menu.isOpen)
                 this.updateDashboard?.();
         }
@@ -1162,10 +1131,7 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
             return;
         this.stopSampling?.();
         // Sources first, so none of their callbacks can run from here on.
-        source_remove_if_alive(this._initialUpdateId);
-        this._initialUpdateId = null;
-        source_remove_if_alive(this.timeout);
-        this.timeout = null;
+        this.extension.scheduler.delete(this);
         source_remove_if_alive(this.graph_scale_cooldown_timer_id);
         this.graph_scale_cooldown_timer_id = null;
         source_remove_if_alive(this._asyncTimeoutId);

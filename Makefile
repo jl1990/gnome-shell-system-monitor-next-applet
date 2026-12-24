@@ -20,7 +20,7 @@ BASE_MODULES = \
 GSCHEMA_XML = $(UUID)/schemas/org.gnome.shell.extensions.pulse-panel.gschema.xml
 GSCHEMA_COMPILED = $(UUID)/schemas/gschemas.compiled
 
-VERSION ?= 1
+VERSION ?= 2
 ZIPFILE = $(UUID).zip
 
 # Files that must be present in the release zip (sanity check)

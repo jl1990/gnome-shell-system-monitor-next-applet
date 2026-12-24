@@ -1,10 +1,10 @@
 {
   "name": "pulse-panel",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "GNOME Shell resource monitoring with independent GPU and VRAM history",
   "type": "module",
   "scripts": {
-    "test": "node --test testing/*.mjs && sh testing/gpu-probe.sh && sh testing/sensors.sh",
+    "test": "node --test testing/*.mjs && sh testing/gpu-probe.sh && sh testing/sensors.sh && gjs -m testing/history-store.js && gjs -m testing/sampler.js",
     "lint": "eslint pulse-panel@local.gnome"
   },
   "keywords": [],

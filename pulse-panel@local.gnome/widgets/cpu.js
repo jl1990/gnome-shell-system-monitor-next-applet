@@ -70,7 +70,10 @@ const Cpu = class SystemMonitor_Cpu extends ElementBase {
 
     }
     collect() {
-        GTop.glibtop_get_cpu(this.gtop);
+        this.gtop = this.extension.scheduler.once('cpu', () => {
+            GTop.glibtop_get_cpu(this.gtop);
+            return this.gtop;
+        });
         if (this.cpuid === -1) {
             this.current[0] = this.gtop.user;
             this.current[1] = this.gtop.sys;

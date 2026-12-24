@@ -14,6 +14,84 @@
     <value value="1" nick="average"/>
   </enum>
   <schema id="org.gnome.shell.extensions.pulse-panel" path="/org/gnome/shell/extensions/pulse-panel/">
+    <key name="smooth-graphs" type="b">
+      <default>true</default>
+      <summary>Smooth graph lines</summary>
+    </key>
+    <key name="graph-fill" type="b">
+      <default>true</default>
+      <summary>Fill the area beneath graphs</summary>
+    </key>
+    <key name="dynamic-colors" type="b">
+      <default>true</default>
+      <summary>Adjust colors by utilization</summary>
+    </key>
+    <key name="auto-fit" type="b">
+      <default>true</default>
+      <summary>Adapt monitor widths to available panel space</summary>
+    </key>
+    <key name="panel-icons" type="b">
+      <default>false</default>
+      <summary>Replace monitor names with icons</summary>
+    </key>
+    <key name="advanced-metrics" type="b">
+      <default>true</default>
+      <summary>Collect hardware and process metrics</summary>
+    </key>
+    <key name="smart-insights" type="b">
+      <default>true</default>
+      <summary>Detect sustained usage and throttling</summary>
+    </key>
+    <key name="docker-enabled" type="b">
+      <default>false</default>
+      <summary>Read Docker statistics with existing user permissions</summary>
+    </key>
+    <key name="lock-alerts" type="b">
+      <default>false</default>
+      <summary>Monitor for alerts while the screen is locked</summary>
+    </key>
+    <key name="persist-history" type="b">
+      <default>true</default>
+      <summary>Store up to 24 hours of history between sessions</summary>
+    </key>
+    <key name="history-window" type="i">
+      <range min="60" max="86400"/>
+      <default>300</default>
+      <summary>Dashboard time window in seconds</summary>
+    </key>
+    <key name="quiet-minutes" type="i">
+      <range min="1" max="1440"/>
+      <default>60</default>
+      <summary>Snooze duration in minutes</summary>
+    </key>
+    <key name="snooze-until" type="i">
+      <range min="0" max="2147483647"/>
+      <default>0</default>
+      <summary>End of the snooze period in Unix seconds</summary>
+    </key>
+    <key name="activity-mode" type="s">
+      <choices><choice value="manual"/><choice value="auto"/><choice value="work"/><choice value="gaming"/><choice value="ai"/><choice value="idle"/></choices>
+      <default>'manual'</default>
+      <summary>Choose a layout based on activity</summary>
+    </key>
+    <key name="currency" type="s">
+      <choices><choice value="EUR"/><choice value="USD"/><choice value="GBP"/><choice value="CHF"/><choice value="CAD"/><choice value="AUD"/><choice value="JPY"/><choice value="CNY"/><choice value="MXN"/><choice value="ARS"/><choice value="BRL"/><choice value="INR"/></choices>
+      <default>'EUR'</default>
+      <summary>Currency for estimated energy costs</summary>
+    </key>
+    <key name="energy-price" type="d">
+      <range min="0" max="100"/>
+      <default>0.0</default>
+      <summary>Price of one kilowatt-hour</summary>
+    </key>
+    <key name="energy-state" type="s">
+      <default>'{}'</default>
+      <summary>Accumulated energy and cost</summary>
+    </key>
+    <key name="alert-log" type="as">
+      <default>[]</default>
+      <summary>Recent alert history</summary>
+    </key>
     <key name="panel-profile" type="s">
       <choices><choice value="custom"/><choice value="minimal"/><choice value="compact"/><choice value="detailed"/></choices>
       <default>'compact'</default>

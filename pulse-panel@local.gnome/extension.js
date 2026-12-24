@@ -30,6 +30,12 @@ import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import * as PanelMenu from "resource:///org/gnome/shell/ui/panelMenu.js";
 import * as PopupMenu from "resource:///org/gnome/shell/ui/popupMenu.js";
 
+import {PanelLayout} from './widgets/panelLayout.js';
+import {DetailsView} from './widgets/detailsView.js';
+import {Monitoring} from './widgets/monitoring.js';
+import {activityLayout} from './widgets/cadence.js';
+import { Scheduler } from './widgets/scheduler.js';
+import { HistoryStore } from './widgets/historyStore.js';
 import { profileConfig } from './widgets/policy.js';
 import { sm_log } from './utils.js';
 import { migrateSettings } from './migration.js';
@@ -168,7 +174,7 @@ export default class SystemMonitorExtension extends Extension {
     }
 
     _panelConfigs() {
-        const profile = this._Schema.get_string('panel-profile');
+        const profile = activityLayout(this._Schema.get_string('panel-profile'), this.activity, false);
         return parseMonitorConfigs(this._Schema.get_strv('monitors')).map(config => profileConfig(config, profile));
     }
 
@@ -192,7 +198,8 @@ export default class SystemMonitorExtension extends Extension {
     _watchActivity() {
         this._stopIdleWatch();
         this._setIdle(false);
-        if (!this._Schema.get_boolean('adaptive-refresh'))
+        if (!this._Schema.get_boolean('adaptive-refresh') && !this._Schema.get_boolean('smart-insights') &&
+            this._Schema.get_string('activity-mode') !== 'auto')
             return;
         this._idleMonitor = Shell.Global.get().backend.get_core_idle_monitor();
         this._idleWatch = this._idleMonitor.add_idle_watch(60000, () => {
@@ -260,12 +267,47 @@ export default class SystemMonitorExtension extends Extension {
         }
 
         build_menu_info(this);
+        this.layout?.refresh();
+    }
+
+    setActivity(mode) {
+        if (mode !== this.activity) {
+            this.activity = mode;
+            this._syncMonitors();
+        }
+    }
+
+    snooze() {
+        const now = Math.floor(Date.now() / 1000);
+        const until = this._Schema.get_int('snooze-until');
+        this._Schema.set_int('snooze-until', until > now ? 0 : now + this._Schema.get_int('quiet-minutes') * 60);
+        this.monitoring.update();
+    }
+
+    _syncLock() {
+        this.locked = Main.sessionMode.isLocked;
+        this.allowLocked = this.alerts && this._Schema.get_boolean('lock-alerts');
+        this.__sm.tray.visible = !this.locked;
+        if (this.locked) {
+            this.__sm.tray.menu.close();
+            for (const widget of this.__sm.elts)
+                widget.stopSampling?.();
+            this.monitoring.stop();
+        }
+        this.scheduler.pause(this.locked && !this.allowLocked);
     }
 
     enable() {
         sm_log('applet enable from ' + this.path);
 
         this._Schema = this.getSettings();
+        this.scheduler = new Scheduler();
+        this.history = new HistoryStore();
+        if (this._Schema.get_boolean('persist-history'))
+            this.history.start();
+        this.activity = this._Schema.get_string('activity-mode');
+        this.locked = Main.sessionMode.isLocked;
+        this.monitoring = new Monitoring(this);
         this.idle = false;
         this.alerts = this._Schema.get_boolean('alerts-enabled');
         try {
@@ -348,11 +390,21 @@ export default class SystemMonitorExtension extends Extension {
             'changed::background', (schema, key) => {
                 this._Background = color_from_string(this._Schema.get_string(key));
             },
+            'changed::persist-history', schema => schema.get_boolean('persist-history') ? this.history.start() : this.history.pause(),
             'changed::panel-profile', () => this._syncMonitors(),
             'changed::adaptive-refresh', () => this._watchActivity(),
             'changed', (_schema, key) => {
                 if (key === 'alerts-enabled' || key.endsWith('-threshold'))
                     this._refreshAlerts();
+                if (['alerts-enabled', 'lock-alerts'].includes(key))
+                    this._syncLock();
+                if (['smart-insights', 'activity-mode', 'advanced-metrics', 'docker-enabled'].includes(key)) {
+                    this.monitoring.stop();
+                    this._watchActivity();
+                    this.setActivity(this._Schema.get_string('activity-mode'));
+                    this._details.update(null, null, this.monitoring.log);
+                    this.monitoring.update();
+                }
             },
             'changed::monitors', () => this._syncMonitors(),
             'changed::disk-usage-style', () => change_usage(this),
@@ -360,7 +412,7 @@ export default class SystemMonitorExtension extends Extension {
         );
 
         // Build Menu Info Box Table
-        let menu_info = new PopupMenu.PopupBaseMenuItem({reactive: false});
+        let menu_info = new PopupMenu.PopupBaseMenuItem({activate: false, hover: false, can_focus: false});
         menu_info.actor.add_child(this.__sm.dashboard);
         this.__sm.tray.menu.addMenuItem(menu_info, 0);
 
@@ -369,6 +421,12 @@ export default class SystemMonitorExtension extends Extension {
         tray.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
         const storage = this.__sm.storage;
+        this._details = new DetailsView(tray.menu, this, open => {
+            menu_info.visible = !open && !storage.menu.isOpen;
+        });
+        storage.menu.connectObject('open-state-changed', (_menu, open) => {
+            menu_info.visible = !open && !this._details.isOpen;
+        }, this);
         tray.menu.addMenuItem(storage);
         let pie_item = this.__sm.pie;
         pie_item.create_menu_item();
@@ -385,6 +443,7 @@ export default class SystemMonitorExtension extends Extension {
         tray.menu.connectObject(
             'open-state-changed',
             (menu, isOpen) => {
+                this.scheduler.schedule(this.monitoring, isOpen ? 2000 : 5000);
                 if (isOpen) {
                     for (const widget of this.__sm.elts) {
                         widget.updateDashboard?.();
@@ -423,6 +482,10 @@ export default class SystemMonitorExtension extends Extension {
         Main.panel.menuManager.addMenu(tray.menu);
 
         this._watchActivity();
+        this.layout = new PanelLayout(this);
+        Main.sessionMode.connectObject('updated', () => this._syncLock(), this);
+        this._syncLock();
+        this.scheduler.schedule(this.monitoring, 5000);
         this._startTimerWatchdog();
     }
 
@@ -465,6 +528,7 @@ export default class SystemMonitorExtension extends Extension {
     _onWatchdogTick() {
         if (!this.__sm)
             return;
+        this.scheduler.revive();
         let revived = 0;
         for (const elt of this.__sm.elts) {
             if (elt.revive_timers?.())
@@ -516,6 +580,18 @@ export default class SystemMonitorExtension extends Extension {
     }
 
     disable() {
+        // Keep unlock-dialog active only to support opt-in threshold alerts
+        // while locked. The panel stays hidden and notifications are suppressed.
+        Main.sessionMode.disconnectObject(this);
+        this.__sm.storage.menu.disconnectObject(this);
+        this.__sm.tray.menu.disconnectObject(this);
+        this.layout.destroy();
+        this.layout = null;
+        this._details.destroy();
+        this._details = null;
+        this.monitoring.destroy();
+        this.scheduler.destroy();
+        this.history.destroy();
         this._stopIdleWatch();
         this._idleMonitor = null;
         this._stopTimerWatchdog();

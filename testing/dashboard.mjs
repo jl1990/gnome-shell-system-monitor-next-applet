@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {groupMonitors, telemetryText, recordHistory} from '../pulse-panel@local.gnome/widgets/dashboard.js';
+import {groupMonitors, telemetryText, samplePoint} from '../pulse-panel@local.gnome/widgets/dashboard.js';
 
 test('groups keep individual devices and ignore panel-only monitors', () => {
     const widgets = ['net','gpu','cpu','gpu','fan','prometheus','disk'].map(type => ({config:{type},menu_visible:type!=='fan'}));
@@ -13,14 +13,8 @@ test('missing sensors show a dash, zero is real data', () => {
     assert.deepEqual(telemetryText({}), ['—','—','—']);
 });
 
-test('recent history is bounded, handles gaps, and keeps GPU and VRAM separate', () => {
-    const history = [];
-    for (let i=0;i<80;i++)
-        recordHistory(history, 'gpu', {used:i, memory:90});
-    recordHistory(history, 'gpu', {used:null,memory:87});
-    assert.equal(history.length,60);
-    assert.deepEqual(history[0],[21,90]);
-    assert.deepEqual(history.at(-1),[null,87]);
+test('GPU history preserves missing counters independently', () => {
+    assert.deepEqual(samplePoint('gpu', {used:null, memory:87}), [null,87]);
 });
 
 test('menu values keep both directions and GPU memory detail', async () => {

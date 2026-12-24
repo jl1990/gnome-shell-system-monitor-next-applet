@@ -12,6 +12,7 @@ import Adw from "gi://Adw";
 import { ExtensionPreferences, gettext as _ } from "resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js";
 
 import { list_sensors_async, source_is_alive, source_remove_if_alive } from './common.js';
+import {addSettings} from './widgets/settingsPage.js';
 
 const N_ = function (e) {
     return e;
@@ -1072,6 +1073,7 @@ export default class SystemMonitorExtensionPreferences extends ExtensionPreferen
 
         let monitorsPage = new SMMonitorsPage(settings);
         window.add(monitorsPage);
+        addSettings(window, settings);
 
         let whatsNewPage = new SMWhatsNewPage(this.metadata);
         window.add(whatsNewPage);

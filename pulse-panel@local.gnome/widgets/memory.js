@@ -35,7 +35,10 @@ const Mem = class SystemMonitor_Mem extends ElementBase {
 
     }
     collect() {
-        GTop.glibtop_get_mem(this.gtop);
+        this.gtop = this.extension.scheduler.once('mem', () => {
+            GTop.glibtop_get_mem(this.gtop);
+            return this.gtop;
+        });
         let mem = [0, 0, 0];
         let total;
         if (this.useGiB) {

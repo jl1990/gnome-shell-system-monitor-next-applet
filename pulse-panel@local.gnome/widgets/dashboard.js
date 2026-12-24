@@ -37,7 +37,7 @@ export function menuValues(type, data, meta) {
 }
 
 // Each entry is one actual sample. Missing readings break the trace.
-export function recordHistory(history, type, metrics = {}, display = undefined) {
+export function samplePoint(type, metrics = {}, display = undefined) {
     let point;
     switch (type) {
     case 'gpu': point = [metrics.used, metrics.memory]; break;
@@ -48,7 +48,5 @@ export function recordHistory(history, type, metrics = {}, display = undefined) 
     case 'swap': point = [metrics.used * 100]; break;
     default: point = [Object.values(metrics)[0]];
     }
-    history.push(point);
-    if (history.length > 60)
-        history.shift();
+    return point;
 }
