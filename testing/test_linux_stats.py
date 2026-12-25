@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'pulse-panel@local.gnome/widgets'))
-from collectors.linux import Linux, smart_health
+from collectors.linux import Linux, smart_health, text
 
 
 class LinuxTests(unittest.TestCase):
@@ -76,6 +76,33 @@ class LinuxTests(unittest.TestCase):
             self.assertEqual(data[key], [])
         self.assertIsNone(data['cpuPower'])
         self.assertIsNone(self.reader.sample(True)['cores'][0]['mhz'])
+
+    def test_fans_only_in_details_keep_stopped_and_labeled_channels(self):
+        base = 'sys/class/hwmon/hwmon1/'
+        self.put(base + 'name', 'chip')
+        self.put(base + 'fan1_input', 0)
+        self.put(base + 'fan2_input', 1201)
+        self.put(base + 'fan2_label', 'Header A')
+        self.put(base + 'fan3_input', -1)
+        self.put(base + 'fan4_input', 'invalid')
+        self.put(base + 'fan5_input', '1_000')
+        self.put(base + 'fan_aux_input', 1300)
+        with patch('collectors.linux.text', wraps=text) as read:
+            self.assertEqual(self.reader.sample(False)['fans'], [])
+            self.assertFalse(any(c.args[0].name.startswith('fan') for c in read.call_args_list))
+        self.assertEqual(self.reader.sample(True)['fans'], [
+            dict(name='chip · fan1', rpm=0), dict(name='chip · Header A', rpm=1201)])
+        (self.root / base / 'fan1_input').unlink()
+        self.assertEqual(self.reader.sample(True)['fans'], [dict(name='chip · Header A', rpm=1201)])
+
+    def test_fan_hotplug_and_duplicate_chips(self):
+        self.assertEqual(self.reader.sample(True)['fans'], [])
+        for i in [0, 1]:
+            base = f'sys/class/hwmon/hwmon{i}/'
+            self.put(base + 'name', 'chip')
+            self.put(base + 'fan1_input', 900)
+        self.now += 61
+        self.assertEqual(len({f['name'] for f in self.reader.sample(True)['fans']}), 2)
 
     def test_cpu_avoids_double_counting_guests(self):
         self.put('proc/stat', 'cpu0 20 0 5 10 5 0 0 0 5 0')

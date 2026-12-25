@@ -1,5 +1,5 @@
 {
-    "version-name": "1.1.0",
+    "version-name": "1.1.1",
     "session-modes": ["user", "unlock-dialog"],
     "shell-version": [
         "45",

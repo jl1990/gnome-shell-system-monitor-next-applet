@@ -263,7 +263,7 @@ export default class SystemMonitorExtension extends Extension {
         this._box.add_child(this.__sm.icon.actor);
         for (const widget of this.__sm.elts) {
             this._box.add_child(widget.actor);
-            widget.actor.visible = widget.config.display;
+            widget.actor.visible = widget.config.display && widget.available !== false;
         }
 
         build_menu_info(this);

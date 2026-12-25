@@ -29,6 +29,17 @@ test('missing data remains distinct from idle hardware and unsupported GPU count
     assert.doesNotMatch(values, /0 MHz/);
 });
 
+test('hardware shows named fan speeds including zero, skipping unknown speeds and empty headings', () => {
+    const invalid = [{rpm:-1}, {rpm:NaN}, {rpm:null}, {rpm:'1800'}];
+    const fans = [{name:'chip · fan1',rpm:0}, {name:'chip · Header A',rpm:1201}, ...invalid];
+    const rows = detailRows('hardware', {fans}, null, [], 'EUR', text => 'lang-' + text);
+    assert.ok(rows.some(r => r.heading && r.title === 'lang-Fan'));
+    assert.deepEqual(rows.filter(r => r.value?.endsWith(' RPM')), [
+        {title:'chip · fan1', value:'0 RPM'}, {title:'chip · Header A', value:'1201 RPM'},
+    ]);
+    assert.deepEqual(detailRows('hardware', {fans:invalid}), detailRows('hardware', {}));
+});
+
 test('network rates are scaled from bytes and disk health remains explicit', () => {
     const rows = detailRows('io', {networks:[{name:'eth0', down:1024, rx:1048576}], disks:[{name:'sda', smart:'failed'}]});
     const text = JSON.stringify(rows);

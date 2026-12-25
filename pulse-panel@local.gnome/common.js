@@ -315,7 +315,7 @@ function read_sensor_async(sensorInfo, callback, cancellable = null) {
             if (cancellable?.is_cancelled())
                 return;
             let value = chipData?.[sensorInfo.sensorLabel]?.[sensorInfo.rawKey];
-            if (value === undefined) {
+            if (!Number.isFinite(value)) {
                 callback(null);
                 return;
             }
@@ -335,7 +335,8 @@ function read_sensor_async(sensorInfo, callback, cancellable = null) {
                     callback(null);
                 return;
             }
-            callback(parseInt(parse_bytearray(contents)));
+            const raw = parse_bytearray(contents).trim();
+            callback(/^-?\d+$/.test(raw) ? Number(raw) : null);
         });
     } else {
         callback(null);

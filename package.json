@@ -1,6 +1,6 @@
 {
   "name": "pulse-panel",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "GNOME Shell resource monitoring with independent GPU and VRAM history",
   "type": "module",
   "scripts": {

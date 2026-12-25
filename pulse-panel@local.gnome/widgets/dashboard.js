@@ -3,7 +3,7 @@ const groups = [['cpu', 'freq', 'memory', 'swap'], ['gpu'], ['disk', 'net']];
 export function groupMonitors(widgets) {
     const result = [[], [], [], []];
     for (const widget of widgets) {
-        if (!widget.menu_visible)
+        if (!widget.menu_visible || widget.available === false)
             continue;
         const index = groups.findIndex(types => types.includes(widget.config.type));
         result[index < 0 ? 3 : index].push(widget);

@@ -773,7 +773,7 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
         this.config = newConfig;
 
         if (oldConfig.display !== newConfig.display) {
-            this.actor.visible = newConfig.display;
+            this.actor.visible = newConfig.display && this.available !== false;
             if (!newConfig.display)
                 this.stopSampling?.();
         }
@@ -961,12 +961,12 @@ export const ElementBase = class SystemMonitor_ElementBase extends TipBox {
     //           }
     // Rate counters still need consecutive samples while the menu is closed.
     get refreshOnOpen() {
-        return !this.actor.visible && this.menu_visible && !this.needsAlerts && this.constructor.metadata?.refreshOnOpen;
+        return !this.config.display && this.menu_visible && !this.needsAlerts && this.constructor.metadata?.refreshOnOpen;
     }
     update() {
         if (this.extension.locked && (!this.extension.allowLocked || !this.needsAlerts))
             return GLib.SOURCE_CONTINUE;
-        if ((!this.menu_visible && !this.actor.visible) ||
+        if ((!this.menu_visible && !this.config.display) ||
             (this.refreshOnOpen && !this.extension.__sm.tray.menu.isOpen)) {
             return GLib.SOURCE_CONTINUE;
         }

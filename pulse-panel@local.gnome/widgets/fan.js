@@ -1,9 +1,10 @@
 /* -*- mode: js2; js2-basic-offset: 4; indent-tabs-mode: nil -*- */
 
 import { gettext as _ } from "resource:///org/gnome/shell/extensions/extension.js";
-import { sm_log } from '../utils.js';
-import { check_sensors_async, read_sensor_async } from '../common.js';
-import { ElementBase } from '../base.js';
+import GLib from 'gi://GLib';
+import {selectFan} from './fanReading.js';
+import { check_sensors_async, list_sensors_async, read_sensor_async } from '../common.js';
+import { ElementBase, build_menu_info } from '../base.js';
 
 const Fan = class SystemMonitor_Fan extends ElementBase {
     static metadata = {
@@ -16,51 +17,54 @@ const Fan = class SystemMonitor_Fan extends ElementBase {
 
     constructor(extension, config) {
         super(extension, config);
-        this.sensor_label = this.device_id;
-        this.sensors = null;
-        check_sensors_async('fan', sensors => {
-            this.sensors = sensors;
-        });
-        this._display_error = true;
-        this._rpm = 0;
+        this.item_name = config.device || _('Fan');
+        this.available = false;
+        this.actor.visible = false;
+    }
 
-        this.item_name = this.sensor_label ? this.sensor_label : _('Fan');
-
-        if (this.sensor_label) {
-            let shortLabel = this.sensor_label.split(' - ').pop();
-            if (shortLabel.length > 6)
-                shortLabel = shortLabel.substring(0, 6);
-            this.label.text = shortLabel;
+    async _sample(device) {
+        const now = GLib.get_monotonic_time();
+        if (!this.sensors || now >= this._refreshAt || device !== this._device) {
+            if (device !== this._device)
+                this._selected = null;
+            this._device = device;
+            const discover = device ? check_sensors_async : list_sensors_async;
+            this.sensors = await new Promise(resolve => { discover('fan', resolve); });
+            this._refreshAt = now + 60000000;
         }
+        const read = sensor => new Promise(resolve => {
+            if (this._cancellable.is_cancelled())
+                resolve(null);
+            else
+                read_sensor_async(sensor, resolve, this._cancellable);
+        });
+        return selectFan(this.sensors, device || this._selected, read);
     }
 
     collectAsync(callback) {
-        if (!this.sensors || Object.keys(this.sensors).length === 0) {
-            callback({display: '—'});
-            return;
+        const device = this.config.device;
+        this._sample(device).then(result => {
+            callback(device === this.config.device ? result : null);
+        }, () => callback(null));
+    }
+
+    _applyCollected(result) {
+        const changed = this.available !== Boolean(result) || (result && this.item_name !== result.name);
+        this.available = Boolean(result);
+        if (result) {
+            this._selected = result.name;
+            this.item_name = result.name;
+            this.label.text = result.name.split(' - ').pop().slice(0, 6);
+            super._applyCollected({metrics: {fan0: result.rpm}});
+        } else {
+            this._selected = null;
+            this.lastSample = null;
         }
-        let sensorInfo = this.sensors[this.sensor_label];
-        if (!sensorInfo) {
-            if (this._display_error) {
-                const validLabels = Object.keys(this.sensors).join(', ');
-                sm_log(`Invalid fan sensor label: "${this.sensor_label}" (valid choices: ${validLabels})`, 'error');
-                this._display_error = false;
-            }
-            callback({display: '—'});
-            return;
+        if (changed) {
+            this.actor.visible = this.config.display && this.available;
+            build_menu_info(this.extension);
+            this.extension.layout?.refresh();
         }
-        read_sensor_async(sensorInfo, value => {
-            if (value === null) {
-                if (this._display_error) {
-                    sm_log(`Error reading fan sensor: "${this.sensor_label}"`, 'error');
-                    this._display_error = false;
-                }
-                callback({display: '—'});
-                return;
-            }
-            this._rpm = value;
-            callback({metrics: {fan0: this._rpm}});
-        }, this._cancellable);
     }
 }
 

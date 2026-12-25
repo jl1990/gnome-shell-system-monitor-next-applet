@@ -93,12 +93,15 @@ class Linux:
         self._throttle = list(self.cpu.glob('cpu[0-9]*/thermal_throttle/*_throttle_count'))
         self._watts = []
         self._sensors = []
+        self._fan_paths = None
+        self._chips = []
         self._drive_temps = {}
         chips = {path: text(path / 'name') or path.name
                  for path in sorted((self.sys / 'hwmon').glob('hwmon*'))}
         instances = Counter(chips.values())
         for chip, driver in chips.items():
             source = driver if instances[driver] == 1 else f'{driver} ({chip.name})'
+            self._chips.append((chip, source))
             if driver in CPU_CHIPS:
                 for key in ('power1_average', 'power1_input'):
                     if (chip / key).exists():
@@ -108,6 +111,22 @@ class Linux:
                 key = path.name.split('_')[0]
                 label = text(chip / (key + '_label')) or key
                 self._sensors.append((f'{source} · {label}', path))
+
+    def _fans(self):
+        if self._fan_paths is None:
+            self._fan_paths = []
+            for chip, source in self._chips:
+                paths = [p for p in chip.glob('fan*_input') if re.fullmatch(r'fan[0-9]+_input', p.name)]
+                for path in sorted(paths, key=lambda p: int(p.name[3:-6])):
+                    channel = path.name.split('_')[0]
+                    label = text(chip / (channel + '_label')) or channel
+                    self._fan_paths.append((f'{source} · {label}', path))
+        fans = []
+        for name, path in self._fan_paths:
+            value = text(path)
+            if re.fullmatch(r'[0-9]{1,10}', value):
+                fans.append(dict(name=name, rpm=int(value)))
+        return fans
 
     def _cpu_power(self, now):
         energies = [number(p / 'energy_uj') for p in self._packages]
@@ -253,7 +272,7 @@ class Linux:
         if now >= self._discover_at:
             self._discover(now)
         data = dict(cpuPower=self._cpu_power(now), throttling=self._events(),
-                    cores=[], temperatures=[], disks=[], networks=[])
+                    cores=[], temperatures=[], fans=[], disks=[], networks=[])
         if details or data['cpuPower'] is None:
             watts, health = service_metrics(self.root / 'run/pulse-panel/metrics.json')
             if data['cpuPower'] is None:
@@ -262,6 +281,7 @@ class Linux:
             dt = now - self._last if self._last is not None else 0
             self._last = now
             data['cores'] = self._loads()
+            data['fans'] = self._fans()
             data['networks'] = self._network(dt)
             data['disks'] = self._disks(now, dt)
             for disk in data['disks']:

@@ -55,6 +55,11 @@ function hardware(snapshot, _) {
             row(_('Encoder / decoder'), number(gpu.encoder, '%') + '  /  ' + number(gpu.decoder, '%')),
             row(_('Clock limits'), limits(gpu.throttling, _)));
     }
+    const fans = (snapshot.fans ?? []).filter(fan => Number.isSafeInteger(fan?.rpm) && fan.rpm >= 0);
+    if (fans.length)
+        rows.push(heading(_('Fan')));
+    for (const fan of fans)
+        rows.push(row(fan.name, number(fan.rpm, ' RPM', 0)));
     rows.push(heading('CPU'), row(_('Clock limits'), limits(snapshot.throttling, _)));
     for (const core of snapshot.cores ?? [])
         rows.push(row('CPU ' + core.id, number(core.load, '%') + '  ·  ' + number(core.mhz, ' MHz', 0)));
